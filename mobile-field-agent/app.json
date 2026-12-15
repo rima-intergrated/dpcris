@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "DPCRIS Field Agent",
+    "slug": "dpcris-field-agent",
+    "version": "0.4.0",
+    "orientation": "portrait",
+    "scheme": "dpcris-agent",
+    "userInterfaceStyle": "light",
+    "splash": { "resizeMode": "contain", "backgroundColor": "#FE0002" },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "mw.macra.dpcris.agent",
+      "infoPlist": {
+        "NSCameraUsageDescription": "DPCRIS scans parcel QR/barcodes to record delivery events."
+      }
+    },
+    "android": {
+      "package": "mw.macra.dpcris.agent",
+      "permissions": ["CAMERA"],
+      "adaptiveIcon": { "backgroundColor": "#FE0002" }
+    },
+    "plugins": ["expo-camera", "expo-secure-store"],
+    "extra": {
+      "apiBaseUrl": "http://192.168.1.63:4000/api/v1"
+    }
+  }
+}

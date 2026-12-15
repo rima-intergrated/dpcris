@@ -1,0 +1,35 @@
+﻿services:
+  mongo:
+    image: mongo:7
+    container_name: dpcris-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: dpcris
+    ports:
+      - "27017:27017"
+    volumes:
+      - dpcris_mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: dpcris-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - dpcris_redisdata:/data
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dpcris_mongodata:
+  dpcris_redisdata:

@@ -1,0 +1,14 @@
+﻿node_modules/
+.expo/
+.env
+.env.local
+dist/
+build/
+coverage/
+uploads/
+*.log
+.DS_Store
+.vscode/
+.idea/
+*.sqlite
+*.db

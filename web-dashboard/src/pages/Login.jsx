@@ -1,0 +1,186 @@
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { apiErrorMessage } from "../services/api";
+import { btnPrimary, cardCls, Field, inputCls } from "../components/ui";
+import { cx } from "../utils/format";
+
+const DEMO_ACCOUNTS = [
+  { label: "MACRA Admin (MFA)", email: "admin@macra.mw" },
+  { label: "MACRA Officer (MFA)", email: "officer@macra.mw" },
+  { label: "MPS Operator Admin", email: "admin@mps.mw" },
+];
+
+export default function Login() {
+  const { login, verifyMfa } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from?.pathname || "/";
+
+  const [email, setEmail] = useState("officer@macra.mw");
+  const [password, setPassword] = useState("Password123!");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [mfa, setMfa] = useState(null); // { userId, devCode, expiresAt }
+  const [code, setCode] = useState("");
+
+  const finish = () => navigate(from, { replace: true });
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const result = await login(email.trim(), password);
+      if (result.mfaRequired) {
+        setMfa(result);
+        if (result.devCode) setCode(result.devCode);
+      } else {
+        finish();
+      }
+    } catch (err) {
+      setError(apiErrorMessage(err, "Login failed. Check your email and password."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onVerifyMfa = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await verifyMfa(mfa.userId, code.trim());
+      finish();
+    } catch (err) {
+      setError(apiErrorMessage(err, "MFA verification failed."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-6 text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-black text-white">
+            D
+          </span>
+          <h1 className="mt-4 text-2xl font-bold text-gray-900">DPCRIS Command Centre</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Digital Postal and Courier Regulatory Information System · MACRA Malawi
+          </p>
+        </div>
+
+        <div className={cx(cardCls, "p-6")}>
+          {!mfa ? (
+            <form onSubmit={onSubmit} className="space-y-4">
+              <h2 className="text-base font-bold text-gray-900">Sign in</h2>
+              <Field label="Email address">
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    className={cx(inputCls, "pl-9")}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="username"
+                    placeholder="officer@macra.mw"
+                  />
+                </div>
+              </Field>
+              <Field label="Password">
+                <div className="relative">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    className={cx(inputCls, "pl-9")}
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    autoComplete="current-password"
+                  />
+                </div>
+              </Field>
+              {error ? (
+                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+              ) : null}
+              <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Sign in
+              </button>
+              <div className="rounded-lg bg-gray-50 px-3 py-3 text-xs text-gray-700">
+                <p className="font-semibold text-gray-900">Demo accounts (password: Password123!)</p>
+                <ul className="mt-1 space-y-1">
+                  {DEMO_ACCOUNTS.map((acc) => (
+                    <li key={acc.email}>
+                      <button
+                        type="button"
+                        className="font-medium text-macra-redDark underline-offset-2 hover:underline"
+                        onClick={() => setEmail(acc.email)}
+                      >
+                        {acc.label}
+                      </button>{" "}
+                      — {acc.email}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-gray-600">MACRA accounts complete a simulated MFA step after password login.</p>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={onVerifyMfa} className="space-y-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-macra-redDark" />
+                <h2 className="text-base font-bold text-gray-900">Two-step verification</h2>
+              </div>
+              <p className="text-sm text-gray-700">
+                Enter the 6-digit code sent to your registered device (simulated).
+                {mfa.expiresAt ? ` Expires ${new Date(mfa.expiresAt).toLocaleTimeString()}.` : ""}
+              </p>
+              {mfa.devCode ? (
+                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-gray-800">
+                  Development mode — your code is <strong>{mfa.devCode}</strong> (pre-filled).
+                </p>
+              ) : null}
+              <Field label="6-digit MFA code">
+                <input
+                  className={cx(inputCls, "text-center text-lg tracking-[0.4em]")}
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                  required
+                  autoComplete="one-time-code"
+                />
+              </Field>
+              {error ? (
+                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+              ) : null}
+              <button type="submit" disabled={busy || code.length !== 6} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Verify & sign in
+              </button>
+              <button
+                type="button"
+                className="w-full text-center text-sm font-medium text-gray-600 hover:text-gray-800"
+                onClick={() => {
+                  setMfa(null);
+                  setCode("");
+                  setError("");
+                }}
+              >
+                Back to sign in
+              </button>
+            </form>
+          )}
+        </div>
+        <p className="mt-4 text-center text-xs text-gray-500">
+          Authorised MACRA & operator personnel only. All access is logged to the immutable audit trail.
+        </p>
+      </div>
+    </div>
+  );
+}

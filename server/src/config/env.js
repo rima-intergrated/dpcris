@@ -1,0 +1,35 @@
+import "dotenv/config";
+
+const requiredInProd = ["MONGO_URI", "JWT_SECRET"];
+
+function requireEnv(name, fallback = undefined) {
+  const value = process.env[name] ?? fallback;
+  if (value === undefined || value === "") {
+    if (process.env.NODE_ENV === "production" && requiredInProd.includes(name)) {
+      throw new Error(`Missing required environment variable: ${name}`);
+    }
+    return fallback;
+  }
+  return value;
+}
+
+export const env = {
+  nodeEnv: requireEnv("NODE_ENV", "development"),
+  port: Number(requireEnv("PORT", "4000")),
+  mongoUri: requireEnv("MONGO_URI", "mongodb://localhost:27017/dpcris"),
+  jwtSecret: requireEnv("JWT_SECRET", "dev-only-change-me"),
+  jwtExpiresIn: requireEnv("JWT_EXPIRES_IN", "1h"),
+  jwtRefreshExpiresIn: requireEnv("JWT_REFRESH_EXPIRES_IN", "7d"),
+  corsOrigin: requireEnv("CORS_ORIGIN", "http://localhost:5173"),
+  apiBaseUrl: requireEnv("API_BASE_URL", "http://localhost:4000"),
+  mfaCodeTtlMinutes: Number(requireEnv("MFA_CODE_TTL_MINUTES", "10")),
+  piiRetentionDays: Number(requireEnv("PII_RETENTION_DAYS", "365")),
+  notificationMode: requireEnv("NOTIFICATION_MODE", "mock"),
+  aiMode: requireEnv("AI_MODE", "mock"),
+  aiGuardrailsEnabled: requireEnv("AI_GUARDRAILS_ENABLED", "true") === "true",
+  uploadDir: requireEnv("UPLOAD_DIR", "./uploads"),
+  maxUploadMb: Number(requireEnv("MAX_UPLOAD_MB", "10")),
+  licensingSyncMode: requireEnv("LICENSING_SYNC_MODE", "mock"),
+  rateLimitWindowMs: Number(requireEnv("RATE_LIMIT_WINDOW_MS", "900000")),
+  rateLimitMax: Number(requireEnv("RATE_LIMIT_MAX", "200")),
+};

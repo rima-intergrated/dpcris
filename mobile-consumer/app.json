@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "DPCRIS Consumer",
+    "slug": "dpcris-consumer",
+    "version": "0.4.0",
+    "orientation": "portrait",
+    "scheme": "dpcris-consumer",
+    "userInterfaceStyle": "light",
+    "splash": { "resizeMode": "contain", "backgroundColor": "#FE0002" },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "mw.macra.dpcris.consumer",
+      "infoPlist": {
+        "NSCameraUsageDescription": "DPCRIS lets you attach photos as complaint evidence."
+      }
+    },
+    "android": {
+      "package": "mw.macra.dpcris.consumer",
+      "permissions": ["CAMERA"],
+      "adaptiveIcon": { "backgroundColor": "#FE0002" }
+    },
+    "plugins": ["expo-image-picker", "expo-secure-store"],
+    "extra": {
+      "apiBaseUrl": "http://192.168.1.63:4000/api/v1"
+    }
+  }
+}

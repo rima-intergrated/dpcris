@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  @apply bg-gray-50 text-gray-800 antialiased;
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Every control inherits Inter (Tailwind preflight already does this; kept explicit). */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Slim scrollbars for the command-centre chrome */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(33, 33, 33, 0.25);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.recharts-wrapper :focus {
+  outline: none;
+}
+
+/* Charts render text in Inter too */
+.recharts-wrapper,
+.recharts-wrapper text {
+  font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+}

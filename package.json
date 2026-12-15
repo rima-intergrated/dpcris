@@ -1,0 +1,25 @@
+{
+  "name": "dpcris",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Digital Postal and Courier Regulatory Information System (DPCRIS) - MACRA Malawi",
+  "workspaces": [
+    "server",
+    "web-dashboard",
+    "mobile-field-agent",
+    "mobile-consumer"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web-dashboard",
+    "start:server": "npm run start --prefix server",
+    "seed": "npm run seed --prefix server",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "test": "npm run test --prefix server"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

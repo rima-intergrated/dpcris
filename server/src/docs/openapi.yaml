@@ -1,0 +1,1097 @@
+openapi: 3.0.3
+info:
+  title: DPCRIS API
+  version: 0.4.0
+  description: |
+    Digital Postal and Courier Regulatory Information System (DPCRIS) API for MACRA Malawi.
+
+    **Phase 2 (Layer 2 & 3):** JWT auth with simulated MFA for MACRA officers, RBAC,
+    strict multi-tenant isolation (operators see only their own data; MACRA is global),
+    compliance/tariff engine (license verification + effective-dated MWK tariffs +
+    regulatory levy), Service Standards SLA engine, versioned ingestion bridge
+    (`/api/v1/ingest`) with API-key auth, CSV bulk importer, offline sync batch,
+    and the MACRA licensing sync mock.
+
+    Conventions:
+    - Auth: `Authorization: Bearer <JWT>` (access token) or `x-api-key: <key>` (ingest only).
+    - Idempotency: send `Idempotency-Key` header (or `idempotencyKey` in body) on creates/events;
+      retries with the same key return the original record with `deduped: true`.
+    - Errors: `{ "error": { "message": "...", "details": ... } }`.
+    - Cross-tenant reads return 404 (existence is not leaked); cross-tenant writes return 403.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local development
+tags:
+  - name: Health
+  - name: Auth
+  - name: Users
+  - name: Operators
+  - name: Parcels
+  - name: Tariffs
+  - name: ServiceStandards
+  - name: Ingestion
+  - name: Audit
+  - name: Dashboard
+  - name: Guardrails
+  - name: Complaints
+  - name: Tracking
+  - name: Chatbot
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login (MACRA roles receive an MFA challenge instead of tokens)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: "Authenticated tokens, or MFA challenge payload (mfaRequired=true)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/mfa/verify:
+    post:
+      tags: [Auth]
+      summary: Complete simulated MFA step-up (6-digit code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId: { type: string }
+                email: { type: string, format: email }
+                code: { type: string, example: "123456" }
+      responses:
+        '200': { description: Tokens issued (mfaVerified=true) }
+        '401': { description: Invalid/expired code }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Exchange refresh token for a new access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Self-register a CONSUMER account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { description: Consumer created + tokens }
+        '409': { description: Email already registered }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current authenticated user
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Current user }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout (audited; client discards tokens)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: OK }
+  /users:
+    get:
+      tags: [Users]
+      summary: List users (MACRA global; operator admins own tenant only)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, default: 20 } }
+        - { in: query, name: role, schema: { $ref: '#/components/schemas/UserRole' } }
+        - { in: query, name: operatorId, schema: { type: string } }
+      responses:
+        '200': { description: Paginated users }
+    post:
+      tags: [Users]
+      summary: Create user (MACRA any role; operator admin only FIELD_AGENT/CONSUMER in-tenant)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUserRequest' }
+      responses:
+        '201': { description: Created }
+        '403': { description: Tenant/role violation }
+  /users/{id}:
+    patch:
+      tags: [Users]
+      summary: Update user (role/status/tenant rules enforced)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+  /users/{id}/suspend:
+    post:
+      tags: [Users]
+      summary: Suspend user (audited)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Suspended }
+  /operators:
+    get:
+      tags: [Operators]
+      summary: List operators (MACRA all; operator principals own record only)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Operators }
+    post:
+      tags: [Operators]
+      summary: Create operator tenant (MACRA_ADMIN only)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOperatorRequest' }
+      responses:
+        '201': { description: Created }
+        '409': { description: Code/licenseNumber already exists }
+  /operators/license-sync:
+    post:
+      tags: [Operators]
+      summary: Trigger MACRA licensing sync (mock registry or push payload)
+      description: |
+        Empty body pulls from the mock registry. Body `{ licenses: [{ licenseNumber, status, licenseExpiresAt }] }`
+        applies a push sync. Operators are matched by licenseNumber and updated in place (never duplicated).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operatorIds: { type: array, items: { type: string } }
+                licenses:
+                  type: array
+                  items:
+                    type: object
+                    required: [licenseNumber]
+                    properties:
+                      licenseNumber: { type: string }
+                      status: { $ref: '#/components/schemas/LicenseStatus' }
+                      licenseExpiresAt: { type: string, format: date-time }
+      responses:
+        '200': { description: Sync report (total/changed/results) }
+  /operators/{id}:
+    get:
+      tags: [Operators]
+      summary: Get operator (tenant-checked)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Operator }
+        '403': { description: Cross-tenant }
+    patch:
+      tags: [Operators]
+      summary: Update operator (license fields MACRA-only; contact fields operator-editable)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+  /operators/{id}/license-sync-history:
+    get:
+      tags: [Operators]
+      summary: Licensing sync history for an operator
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Paginated LicenseSyncRecords }
+  /operators/{id}/api-clients:
+    get:
+      tags: [Operators]
+      summary: List API clients (hashes never exposed)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: API clients }
+    post:
+      tags: [Operators]
+      summary: Create API key (raw key returned once; only its SHA-256 hash is stored)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, example: "Skynet Lilongwe TMS" }
+      responses:
+        '201': { description: Created with one-time apiKey }
+  /operators/{id}/api-clients/{clientId}:
+    delete:
+      tags: [Operators]
+      summary: Revoke API key
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: path, name: clientId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Revoked }
+  /parcels:
+    get:
+      tags: [Parcels]
+      summary: List parcels (tenant-scoped; MACRA global, optional ?operatorId=)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, default: 20 } }
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/ParcelStatus' } }
+        - { in: query, name: slaStatus, schema: { $ref: '#/components/schemas/SlaStatus' } }
+        - { in: query, name: serviceType, schema: { $ref: '#/components/schemas/ServiceType' } }
+        - { in: query, name: operatorId, schema: { type: string } }
+        - { in: query, name: search, schema: { type: string }, description: "trackingId / senderPhone / receiverPhone" }
+      responses:
+        '200': { description: Paginated parcels }
+    post:
+      tags: [Parcels]
+      summary: Register parcel (license + tariff + SLA engines applied; idempotent)
+      description: |
+        Operator principals are forced to their own tenant. MACRA must pass `operatorId`.
+        The license snapshot is taken at capture; capture is rejected (403 LICENSE_INVALID)
+        when the operator license is not VALID. The authoritative tariff replaces any declared
+        price (mismatches are reported in `warnings`/`tariff.validation`).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateParcelRequest' }
+      responses:
+        '201': { description: Created (or 200 when deduped) }
+        '403': { description: License invalid / tenant violation }
+        '422': { description: No effective tariff and none declared }
+  /parcels/sync:
+    post:
+      tags: [Parcels]
+      summary: Offline-first batch sync (field-agent app)
+      description: |
+        Body `{ parcels: [{ idempotencyKey, data }], events: [{ trackingId, eventType, idempotencyKey, ... }] }`.
+        Per-item results let the client retry only failures (with exponential backoff).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parcels: { type: array, items: { type: object } }
+                events: { type: array, items: { type: object } }
+      responses:
+        '200': { description: Per-item results + summary }
+  /parcels/{trackingId}:
+    get:
+      tags: [Parcels]
+      summary: Get parcel by tracking ID (tenant-scoped; SLA refreshed lazily)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Parcel }
+        '404': { description: Not found in caller tenant (cross-tenant hidden) }
+    post:
+      tags: [Parcels]
+      summary: (reserved)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '405': { description: Use /events }
+  /parcels/{trackingId}/events:
+    get:
+      tags: [Parcels]
+      summary: Immutable lifecycle event log for a parcel
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Events ascending }
+    post:
+      tags: [Parcels]
+      summary: Append lifecycle event (forward-only transitions; idempotent)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParcelEventRequest' }
+      responses:
+        '201': { description: Event recorded }
+        '409': { description: Invalid/backward transition or terminal parcel }
+  /parcels/{trackingId}/reevaluate-sla:
+    post:
+      tags: [Parcels]
+      summary: Recompute SLA + guardrails for one parcel
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Parcel + sla meta }
+  /tariffs:
+    get:
+      tags: [Tariffs]
+      summary: "List tariffs (operators: own + MACRA national; MACRA: all)"
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Tariffs }
+    post:
+      tags: [Tariffs]
+      summary: Create effective-dated tariff (MACRA national or owning operator)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTariffRequest' }
+      responses:
+        '201': { description: Created }
+  /tariffs/{id}:
+    patch:
+      tags: [Tariffs]
+      summary: Update tariff (owning operator or MACRA)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Tariffs]
+      summary: Deactivate tariff (isActive=false)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deactivated }
+  /service-standards:
+    get:
+      tags: [ServiceStandards]
+      summary: "List SLA rules (no-code config; operators: own + national)"
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Rules }
+    post:
+      tags: [ServiceStandards]
+      summary: Create SLA rule (maxTransitHours + at-risk threshold)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSlaRuleRequest' }
+      responses:
+        '201': { description: Created }
+  /service-standards/evaluate-overdue:
+    post:
+      tags: [ServiceStandards]
+      summary: Batch-recompute SLA for in-flight parcels in caller scope (+ guardrails)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Batch evaluation report }
+  /service-standards/{id}:
+    patch:
+      tags: [ServiceStandards]
+      summary: Update SLA rule
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+  /ingest/parcels:
+    post:
+      tags: [Ingestion]
+      summary: Push a parcel from an external operator system (API key or JWT)
+      security: [{ apiKeyAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateParcelRequest' }
+      responses:
+        '201': { description: Created (200 when deduped) }
+        '401': { description: Invalid API key / token }
+        '403': { description: License invalid }
+  /ingest/parcels/{trackingId}/events:
+    post:
+      tags: [Ingestion]
+      summary: Push a lifecycle event from an external system
+      security: [{ apiKeyAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ParcelEventRequest' }
+      responses:
+        '201': { description: Recorded }
+        '404': { description: Parcel not in caller tenant }
+  /ingest/events/batch:
+    post:
+      tags: [Ingestion]
+      summary: Bulk event push with per-item results
+      security: [{ apiKeyAuth: [] }, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events:
+                  type: array
+                  maxItems: 500
+                  items: { $ref: '#/components/schemas/ParcelEventRequest' }
+      responses:
+        '200': { description: Per-item results }
+  /ingest/parcels/bulk-csv:
+    post:
+      tags: [Ingestion]
+      summary: CSV bulk import (strict schema, per-row error report)
+      description: |
+        Multipart upload field `file`, JSON `{ "csv": "..." }`, or raw `text/csv` body.
+        Required columns: origin, origin_district, destination, destination_district,
+        service_type, weight_band, sender_name, sender_phone, receiver_name, receiver_phone.
+        Optional: weight_kg, declared_value_mwk, applied_tariff_mwk, sender/receiver emails,
+        addresses, notification_consent, idempotency_key. Max 1000 rows.
+        `?atomic=true` aborts on any validation error.
+      security: [{ apiKeyAuth: [] }, { bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: atomic
+          schema: { type: boolean, default: false }
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+          application/json:
+            schema:
+              type: object
+              properties:
+                csv: { type: string }
+                atomic: { type: boolean }
+          text/csv:
+            schema: { type: string }
+      responses:
+        '200': { description: Import report (totalRows/imported/failed/errors/parcels) }
+        '400': { description: Missing columns / too many rows }
+  /audit-logs:
+    get:
+      tags: [Audit]
+      summary: List immutable audit logs (MACRA global; operator admins own tenant)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: action, schema: { type: string } }
+        - { in: query, name: operatorId, schema: { type: string } }
+        - { in: query, name: entityType, schema: { type: string } }
+      responses:
+        '200': { description: Paginated audit logs }
+  /audit-logs/{id}:
+    get:
+      tags: [Audit]
+      summary: Get one audit log (tenant-checked)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Audit log }
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: "Regulatory KPI summary (tenant-scoped aggregates)"
+      description: |
+        National totals for MACRA; operator admins only ever see their own tenant aggregates.
+        Returns KPIs (volume, SLA compliance, revenue assurance in MWK, licence mix,
+        open complaints/guardrails), zero-filled daily volume, breakdowns by status/SLA/service/
+        district, per-operator compliance performance and recent parcels/complaints/guardrails.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer, minimum: 1, maximum: 90, default: 30 }
+        - in: query
+          name: operatorId
+          schema: { type: string }
+      responses:
+        '200': { description: Dashboard summary }
+  /guardrails/actions:
+    get:
+      tags: [Guardrails]
+      summary: "List explainable guardrail actions (tenant-scoped)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [TRIGGERED, OVERRIDDEN, RESOLVED] }
+        - in: query
+          name: severity
+          schema: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+        - in: query
+          name: operatorId
+          schema: { type: string }
+      responses:
+        '200': { description: Paginated guardrail actions with parcel/operator populated }
+  /guardrails/actions/{id}:
+    get:
+      tags: [Guardrails]
+      summary: Get one guardrail action (tenant-checked)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Guardrail action }
+        '404': { description: Not found in caller tenant }
+  /guardrails/actions/{id}/override:
+    post:
+      tags: [Guardrails]
+      summary: "Human override of an automated guardrail action (MACRA only)"
+      description: |
+        Requires a reason (min 5 chars). The original trigger remains on record;
+        actor, reason and timestamp are stored on the action and in the immutable audit log.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5 }
+      responses:
+        '200': { description: Overridden action }
+        '409': { description: Already overridden or resolved }
+  /guardrails/actions/{id}/resolve:
+    post:
+      tags: [Guardrails]
+      summary: "Resolve a triggered guardrail (MACRA only)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+      responses:
+        '200': { description: Resolved action }
+  /complaints:
+    get:
+      tags: [Complaints]
+      summary: "List complaints (tenant-scoped: MACRA global, operators own)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [OPEN, UNDER_REVIEW, ESCALATED, RESOLVED, CLOSED, REJECTED] }
+        - in: query
+          name: category
+          schema: { type: string, enum: [DELAY, LOSS, DAMAGE, OVERCHARGE, MISCONDUCT, OTHER] }
+        - in: query
+          name: operatorId
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        '200': { description: Paginated complaints }
+    post:
+      tags: [Complaints]
+      summary: Lodge a complaint (consumer/operator/MACRA; link by trackingId or parcelId)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [complainantName, complainantPhone, category, description]
+              properties:
+                trackingId: { type: string }
+                parcelId: { type: string }
+                operatorId: { type: string }
+                complainantName: { type: string }
+                complainantPhone: { type: string }
+                complainantEmail: { type: string, format: email }
+                category: { type: string, enum: [DELAY, LOSS, DAMAGE, OVERCHARGE, MISCONDUCT, OTHER] }
+                description: { type: string }
+      responses:
+        '201': { description: Complaint created with reference number }
+  /complaints/{id}:
+    get:
+      tags: [Complaints]
+      summary: "Complaint detail with evidence list and message thread (tenant-checked)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Complaint + evidence + messages }
+    patch:
+      tags: [Complaints]
+      summary: "Update complaint status / resolution notes (MACRA / owning operator)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated complaint }
+  /complaints/{id}/messages:
+    post:
+      tags: [Complaints]
+      summary: "Add a case message (internal flag supported)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string }
+                isInternal: { type: boolean }
+      responses:
+        '201': { description: Message created }
+  /complaints/{id}/evidence:
+    post:
+      tags: [Complaints]
+      summary: "Upload evidence file (image/PDF/text, multipart field file)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: Evidence record created (SHA-256 stored) }
+  /complaints/{id}/evidence/{evidenceId}/download:
+    get:
+      tags: [Complaints]
+      summary: "Download an evidence file (audited)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+        - { in: path, name: evidenceId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: File download }
+        '404': { description: Record or file not found }
+  /complaints/{id}/evidence-pack:
+    get:
+      tags: [Complaints]
+      summary: "Export complaint evidence pack as JSON download (audited)"
+      description: |
+        Bundles the complaint, linked parcel, immutable lifecycle events, evidence metadata
+        (SHA-256 hashes; internal storage paths stripped) and the message thread.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: JSON evidence pack attachment }
+  /tracking/{trackingId}/public:
+    get:
+      tags: [Tracking]
+      summary: "Public tracking view (logistics only, no personal data)"
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Public parcel view }
+        '404': { description: Parcel not found }
+  /tracking/{trackingId}/request-otp:
+    post:
+      tags: [Tracking]
+      summary: "Request a 6-digit verification code for a parcel phone number"
+      description: |
+        The phone must match the sender or receiver number on the parcel
+        (Malawian formats +265/0/bare are normalized). Only the code hash is
+        stored; in non-production the response includes devCode for testing.
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string }
+      responses:
+        '200': { description: OTP issued }
+        '400': { description: Phone does not match parcel records }
+  /tracking/{trackingId}/verify-otp:
+    post:
+      tags: [Tracking]
+      summary: "Verify OTP and receive a parcel-scoped tracking token (30 min)"
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { type: string }
+                code: { type: string }
+      responses:
+        '200': { description: Tracking token + verified parcel view }
+        '400': { description: Invalid or expired code }
+  /tracking/{trackingId}:
+    get:
+      tags: [Tracking]
+      summary: "Verified tracking view (tracking token required)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Verified parcel with lifecycle timeline }
+        '401': { description: Missing or invalid tracking token }
+  /tracking/{trackingId}/consent:
+    patch:
+      tags: [Tracking]
+      summary: "Toggle notification consent for a verified parcel (audited)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [notificationConsent]
+              properties:
+                notificationConsent: { type: boolean }
+      responses:
+        '200': { description: Updated consent state }
+  /tracking/{trackingId}/rating:
+    post:
+      tags: [Tracking]
+      summary: "Submit a post-delivery satisfaction rating (1-5, tracking token)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: trackingId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string }
+      responses:
+        '200': { description: Rating saved }
+  /chatbot/message:
+    post:
+      tags: [Chatbot]
+      summary: "Identity-verified tracking chatbot (English / Chichewa)"
+      description: |
+        Deterministic guardrailed bot. Flow: tracking ID -> phone -> OTP -> status answers.
+        Nothing personal is revealed before verification. Send trackingId/phone/otpCode and/or
+        a trackingToken from a verified turn; language may be pinned with language=en|ny.
+        Sample Chichewa: "Moni, phukusi langa lafika?" / "Phukusi langa lili kuti?"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string }
+                trackingId: { type: string }
+                phone: { type: string }
+                otpCode: { type: string }
+                trackingToken: { type: string }
+                language: { type: string, enum: [en, ny] }
+      responses:
+        '200': { description: Bot reply with language, intent, session and optional trackingToken/devOtp }
+  /complaints/mine:
+    get:
+      tags: [Complaints]
+      summary: "List the signed-in consumer's own complaints (matched by account phone)"
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Paginated own complaints }
+  /complaints/{id}/rating:
+    post:
+      tags: [Complaints]
+      summary: "Rate complaint handling (owning consumer or MACRA/operator)"
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string }
+      responses:
+        '200': { description: Rating saved }
+  /admin/anonymize-expired-pii:
+    post:
+      tags: [Dashboard]
+      summary: "Anonymize expired parcel PII (MACRA_ADMIN only, Data Protection Act retention)"
+      description: |
+        Parcels older than the retention window (default 365 days, override with days)
+        have sender/receiver PII replaced with ANONYMIZED and stamped anonymizedAt.
+        dryRun=true reports the count without mutating. Idempotent and audited.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                days: { type: integer, minimum: 1, maximum: 3650 }
+                dryRun: { type: boolean }
+      responses:
+        '200': { description: Anonymization report }
+        '403': { description: MACRA_ADMIN only }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+  responses:
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    AuthOk:
+      description: Authenticated
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AuthResponse' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message: { type: string }
+            details: {}
+    Health:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+        service: { type: string }
+        time: { type: string, format: date-time }
+    UserRole:
+      type: string
+      enum: [MACRA_ADMIN, MACRA_OFFICER, OPERATOR_ADMIN, FIELD_AGENT, CONSUMER]
+    ParcelStatus:
+      type: string
+      enum: [REGISTERED, DISPATCHED, IN_TRANSIT, ARRIVED, COLLECTED, RETURNED, CANCELLED]
+    SlaStatus:
+      type: string
+      enum: [ON_TIME, AT_RISK, DELAYED, UNKNOWN]
+    LicenseStatus:
+      type: string
+      enum: [VALID, EXPIRED, SUSPENDED, PENDING]
+    ServiceType:
+      type: string
+      enum: [STANDARD, EXPRESS, SAME_DAY, OVERNIGHT, ECONOMY]
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    RegisterRequest:
+      type: object
+      required: [fullName, email, password]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        password: { type: string, minLength: 8 }
+    AuthResponse:
+      type: object
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, example: Bearer }
+        user: { $ref: '#/components/schemas/User' }
+        mfaRequired: { type: boolean }
+        userId: { type: string }
+    User:
+      type: object
+      properties:
+        _id: { type: string }
+        email: { type: string }
+        fullName: { type: string }
+        role: { $ref: '#/components/schemas/UserRole' }
+        operatorId: { type: string, nullable: true }
+        status: { type: string }
+    CreateUserRequest:
+      type: object
+      required: [fullName, email, password, role]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        password: { type: string, minLength: 8 }
+        role: { $ref: '#/components/schemas/UserRole' }
+        operatorId: { type: string }
+        mfaEnabled: { type: boolean }
+    CreateOperatorRequest:
+      type: object
+      required: [code, name, licenseNumber]
+      properties:
+        code: { type: string, example: MPS }
+        name: { type: string }
+        tradingName: { type: string }
+        licenseNumber: { type: string }
+        licenseStatus: { $ref: '#/components/schemas/LicenseStatus' }
+        licenseIssuedAt: { type: string, format: date-time }
+        licenseExpiresAt: { type: string, format: date-time }
+        contactEmail: { type: string, format: email }
+        contactPhone: { type: string }
+        district: { type: string }
+    CreateParcelRequest:
+      type: object
+      required: [origin, originDistrict, destination, destinationDistrict, serviceType, weightBand, senderName, senderPhone, receiverName, receiverPhone]
+      properties:
+        operatorId: { type: string, description: "MACRA-only: target tenant. Ignored/forced for operator principals." }
+        origin: { type: string, example: "Lilongwe Post Office" }
+        originDistrict: { type: string, example: Lilongwe }
+        destination: { type: string, example: "Blantyre Post Office" }
+        destinationDistrict: { type: string, example: Blantyre }
+        serviceType: { $ref: '#/components/schemas/ServiceType' }
+        weightBand: { type: string, example: "0-1kg" }
+        weightKg: { type: number }
+        declaredValueMwk: { type: number }
+        appliedTariffMwk: { type: number, description: "Declared price; authoritative tariff wins when found." }
+        senderName: { type: string }
+        senderPhone: { type: string }
+        senderEmail: { type: string, format: email }
+        senderAddress: { type: string }
+        receiverName: { type: string }
+        receiverPhone: { type: string }
+        receiverEmail: { type: string, format: email }
+        receiverAddress: { type: string }
+        notificationConsent: { type: boolean }
+        consentSource: { type: string, example: FIELD_APP }
+        idempotencyKey: { type: string }
+    ParcelEventRequest:
+      type: object
+      required: [eventType]
+      properties:
+        trackingId: { type: string, description: "Batch endpoints only." }
+        eventType: { $ref: '#/components/schemas/ParcelStatus' }
+        eventTime: { type: string, format: date-time }
+        location: { type: string }
+        notes: { type: string }
+        idempotencyKey: { type: string }
+    CreateTariffRequest:
+      type: object
+      required: [name, serviceType, weightBand, basePriceMwk, effectiveFrom]
+      properties:
+        operatorId: { type: string, nullable: true, description: "null = MACRA national reference (MACRA_ADMIN only)" }
+        name: { type: string }
+        serviceType: { $ref: '#/components/schemas/ServiceType' }
+        originZone: { type: string, default: "*" }
+        destinationZone: { type: string, default: "*" }
+        weightBand: { type: string }
+        basePriceMwk: { type: number }
+        regulatoryFeeMwk: { type: number }
+        regulatoryFeePct: { type: number }
+        effectiveFrom: { type: string, format: date-time }
+        effectiveTo: { type: string, format: date-time, nullable: true }
+    CreateSlaRuleRequest:
+      type: object
+      required: [name, serviceType, maxTransitHours]
+      properties:
+        operatorId: { type: string, nullable: true }
+        name: { type: string }
+        serviceType: { $ref: '#/components/schemas/ServiceType' }
+        originZone: { type: string, default: "*" }
+        destinationZone: { type: string, default: "*" }
+        maxTransitHours: { type: integer }
+        atRiskThresholdPct: { type: integer, default: 80 }
+        ruleConfig: { type: object, additionalProperties: true }
+
+

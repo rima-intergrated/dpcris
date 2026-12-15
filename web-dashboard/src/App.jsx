@@ -1,0 +1,72 @@
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import Layout from "./components/Layout";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import Operators from "./pages/Operators";
+import Parcels from "./pages/Parcels";
+import Guardrails from "./pages/Guardrails";
+import Complaints from "./pages/Complaints";
+import Tariffs from "./pages/Tariffs";
+import ServiceStandards from "./pages/ServiceStandards";
+import AuditLogs from "./pages/AuditLogs";
+import { Spinner } from "./components/ui";
+
+const COMMAND_ROLES = ["MACRA_ADMIN", "MACRA_OFFICER", "OPERATOR_ADMIN"];
+
+function RequireAuth({ children, roles = COMMAND_ROLES }) {
+  const { user, loading, hasRole } = useAuth();
+  const location = useLocation();
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner label="Checking your session…" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  if (roles.length && !hasRole(...roles)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <div className="max-w-md rounded-2xl border border-macra-red/30 bg-macra-red/10 p-6 text-center">
+          <h1 className="text-lg font-bold text-gray-900">Access restricted</h1>
+          <p className="mt-2 text-sm text-gray-700">
+            The MACRA Command Centre is for MACRA officers and operator administrators. Your role ({user.role}) cannot
+            access this console — consumers and field agents use the mobile apps.
+          </p>
+          <a href="/login" className="mt-4 inline-block text-sm font-semibold text-macra-redDark underline">
+            Back to sign in
+          </a>
+        </div>
+      </div>
+    );
+  }
+  return children;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          element={
+            <RequireAuth>
+              <Layout />
+            </RequireAuth>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="operators" element={<Operators />} />
+          <Route path="parcels" element={<Parcels />} />
+          <Route path="guardrails" element={<Guardrails />} />
+          <Route path="complaints" element={<Complaints />} />
+          <Route path="tariffs" element={<Tariffs />} />
+          <Route path="service-standards" element={<ServiceStandards />} />
+          <Route path="audit" element={<AuditLogs />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
