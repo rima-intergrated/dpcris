@@ -6,7 +6,10 @@
     "orientation": "portrait",
     "scheme": "dpcris-consumer",
     "userInterfaceStyle": "light",
-    "splash": { "resizeMode": "contain", "backgroundColor": "#FE0002" },
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#FE0002"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "mw.macra.dpcris.consumer",
@@ -16,12 +19,23 @@
     },
     "android": {
       "package": "mw.macra.dpcris.consumer",
-      "permissions": ["CAMERA"],
-      "adaptiveIcon": { "backgroundColor": "#FE0002" }
+      "permissions": [
+        "CAMERA"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#FE0002"
+      }
     },
-    "plugins": ["expo-image-picker", "expo-secure-store"],
+    "plugins": [
+      "expo-image-picker",
+      "expo-secure-store"
+    ],
     "extra": {
-      "apiBaseUrl": "http://192.168.1.63:4000/api/v1"
-    }
+      "apiBaseUrl": "http://192.168.1.63:4000/api/v1",
+      "eas": {
+        "projectId": "13ff2ba2-9d5c-417e-b0ef-d3f32a42f2e2"
+      }
+    },
+    "owner": "rimaintegrateds-team"
   }
 }
