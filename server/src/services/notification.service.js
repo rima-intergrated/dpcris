@@ -1,5 +1,6 @@
 import { Notification } from "../models/Notification.js";
 import { NOTIFICATION_CHANNELS, NOTIFICATION_STATUS, PARCEL_STATUS } from "../utils/constants.js";
+import { env } from "../config/env.js";
 import crypto from "crypto";
 
 const TEMPLATE_BY_STATUS = {
@@ -55,6 +56,101 @@ export async function dispatchParcelStatusNotification(parcel, eventType) {
       created.push(record);
     } catch (err) {
       console.error("[notification] dispatch failed:", err.message);
+    }
+  }
+  return created;
+}
+
+const OPERATOR_APPLICATION_TEMPLATES = {
+  SUBMITTED: "OPERATOR_APPLICATION_RECEIVED",
+  UNDER_REVIEW: "OPERATOR_APPLICATION_UNDER_REVIEW",
+  APPROVED: "OPERATOR_APPLICATION_APPROVED",
+  REJECTED: "OPERATOR_APPLICATION_REJECTED",
+  CONVERTED: "OPERATOR_APPLICATION_CONVERTED",
+};
+
+/**
+ * Mock notification for operator-application lifecycle updates, sent to the
+ * applicant's own contact channels. Records reference + status only.
+ */
+export async function dispatchOperatorApplicationNotification(application) {
+  const templateKey = OPERATOR_APPLICATION_TEMPLATES[application?.status];
+  if (!templateKey || !application) return [];
+  if (env.notificationMode === "mock" && env.nodeEnv !== "production") {
+    console.log(`[notification:mock] ${templateKey} for ${application.reference} -> ${application.contactEmail}`);
+  }
+  const attempts = [{ channel: NOTIFICATION_CHANNELS.EMAIL, recipient: application.contactEmail }];
+  if (application.contactPhone) {
+    attempts.push({ channel: NOTIFICATION_CHANNELS.SMS, recipient: application.contactPhone });
+    attempts.push({ channel: NOTIFICATION_CHANNELS.WHATSAPP, recipient: application.contactPhone });
+  }
+  const created = [];
+  for (const attempt of attempts) {
+    if (!attempt.recipient) continue;
+    try {
+      const record = await Notification.create({
+        parcelId: null,
+        operatorId: application.convertedOperatorId || null,
+        channel: attempt.channel,
+        recipient: attempt.recipient,
+        templateKey,
+        payload: { reference: application.reference, status: application.status },
+        status: NOTIFICATION_STATUS.SENT,
+        consentChecked: true,
+        providerRef: `mock-${crypto.randomBytes(4).toString("hex")}`,
+        sentAt: new Date(),
+      });
+      created.push(record);
+    } catch (err) {
+      console.error("[notification] operator-application dispatch failed:", err.message);
+    }
+  }
+  return created;
+}
+
+const ACCOUNT_LINK_TEMPLATES = {
+  invite: "USER_INVITE_LINK",
+  reset: "PASSWORD_RESET_LINK",
+};
+
+/**
+ * Deliver an invite/password-reset link via the mock email/SMS/WhatsApp
+ * dispatcher. The raw link is NEVER stored in the Notification payload —
+ * only channels, recipient, template and expiry are recorded (the admin UI
+ * also returns the link once for manual sharing). In mock mode outside
+ * production the link is logged server-side, mirroring the MFA devCode
+ * affordance. Failures are swallowed so account flows never break.
+ */
+export async function dispatchAccountLinkNotification({ user, link, kind, expiresAt }) {
+  const templateKey = ACCOUNT_LINK_TEMPLATES[kind];
+  if (!templateKey || !user) return [];
+  if (env.notificationMode === "mock" && env.nodeEnv !== "production") {
+    console.log(`[notification:mock] ${kind} link for ${user.email}: ${link}`);
+  }
+  const attempts = [{ channel: NOTIFICATION_CHANNELS.EMAIL, recipient: user.email }];
+  if (user.phone) {
+    attempts.push({ channel: NOTIFICATION_CHANNELS.SMS, recipient: user.phone });
+    attempts.push({ channel: NOTIFICATION_CHANNELS.WHATSAPP, recipient: user.phone });
+  }
+  const created = [];
+  for (const attempt of attempts) {
+    if (!attempt.recipient) continue;
+    try {
+      const record = await Notification.create({
+        parcelId: null,
+        operatorId: user.operatorId || null,
+        channel: attempt.channel,
+        recipient: attempt.recipient,
+        templateKey,
+        payload: { kind, expiresAt: expiresAt || null },
+        status: NOTIFICATION_STATUS.SENT,
+        consentChecked: true,
+        providerRef: `mock-${crypto.randomBytes(4).toString("hex")}`,
+        sentAt: new Date(),
+      });
+      created.push(record);
+    } catch (err) {
+      console.error("[notification] account-link dispatch failed:", err.message);
     }
   }
   return created;

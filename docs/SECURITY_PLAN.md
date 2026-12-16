@@ -37,17 +37,54 @@ Nothing in the “planned” rows should be represented externally as implemente
 | PII anonymization job | ✓ | — | — | — | — | — |
 | Consumer tracking (verified parcel) | — | — | — | — | ✓ (OTP) | — |
 
-Enforcement: `authenticate` (JWT) + `authorize(...)` per route +
-`enforceTenantScope`/`tenantFilter` on every tenant query. Operator
+Enforcement: `authenticate` (JWT) + `requirePermission(...)` per route
+(`ROLE_PERMISSIONS` bundles permissions per fixed role) +
+`enforceTenantScope`/`tenantFilter` on every tenant query — effective access
+is permission AND tenant scope. Tokens are issued for one audience
+(`web`/`field`/`consumer`, role-validated at login; `403 AUDIENCE_MISMATCH`
+otherwise) and user administration is restricted to web-audience tokens.
+Who-can-create-whom is enforced server-side: operator admins create/manage
+only `FIELD_AGENT` accounts in their own tenant (tenant forced, never
+client-supplied), MACRA officers cannot create or manage MACRA accounts,
+only `MACRA_ADMIN` administers MACRA accounts. Public operator applications
+(rate-limited intake) create no tenant, login, or tracking rights; officers
+review them, and only `MACRA_ADMIN` conversion of an APPROVED application —
+or direct `OPERATORS_CREATE` registration — provisions a tenant (duplicate
+licence numbers across tenants and pending applications are rejected).
+Operator
 cross-tenant reads return **404**; writes/spoofed tenant references return
 **403**. This behaviour is regression-tested in
-`server/test/integration/tenant-isolation.test.js`.
+`server/test/integration/tenant-isolation.test.js` and
+`id-blocks-users.test.js`.
 
 ## 3. Authentication
 
 - **Passwords:** bcrypt (cost 10); minimum 8 characters; login failures audited.
+- **Invite & reset links:** admin-created accounts start `PENDING` with an
+  unusable placeholder password hash and cannot log in. The user sets their
+  own password via a single-use link (`/set-password?type=invite|reset&token=…`):
+  32-byte random token, only its SHA-256 hash stored (`select:false`), purpose-bound
+  invite (72h) vs reset (60m) fields, overwritten on re-issue, cleared on use,
+  generic invalid/expired errors. Admins receive the raw link once to share
+  (copy/email/WhatsApp/SMS UI); the mock dispatcher also queues email/SMS/WhatsApp
+  records that never store the raw link. Public `forgot-password` answers
+  generically (no enumeration) and only dispatches to the account's own
+  contacts (`devLink` is a non-production-only affordance, like MFA devCode).
+  Completing a reset bumps `tokenVersion`, revoking all pre-reset sessions;
+  MACRA accounts still complete MFA before a session is issued.
 - **Sessions:** JWT access token (default 1h) + refresh token (7d), signed with
-  `JWT_SECRET` from env (required in production; dev fallback only).
+  `JWT_SECRET` from env (required in production; dev fallback only). Tokens
+ carry an `aud` claim for the login surface (`web`/`field`/`consumer`);
+refresh preserves it. Suspension is checked against the database on every
+authenticated request, so it takes effect immediately.
+- **Parcel QR signing:** server-recorded QR payloads are
+  `DPCRIS1|<trackingId>|<truncated HMAC-SHA256>` under `QR_SIGNING_SECRET`
+  (required in production), verified constant-time. The human-readable
+  tracking ID's check character guards transcription errors only — it is not
+  a security control, and the ID itself remains an identifier, not a
+  credential (OTP gate unchanged). Offline-issued IDs must fall inside a
+  server-reserved sequence block for the creating user/device
+  (`docs/TRACKING_ID_SPEC.md`).
   Refresh tokens are type-checked (`type:"refresh"` cannot act as access).
 - **MACRA MFA (simulated):** `MACRA_ADMIN`/`MACRA_OFFICER` accounts with
   `mfaEnabled` must complete a 6-digit step-up; only the code hash + expiry

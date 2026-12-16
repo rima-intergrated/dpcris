@@ -2,8 +2,12 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
+import SetPassword from "./pages/SetPassword";
 import Dashboard from "./pages/Dashboard";
 import Operators from "./pages/Operators";
+import Users from "./pages/Users";
+import OperatorApplications from "./pages/OperatorApplications";
+import OperatorApplicationForm from "./pages/OperatorApplicationForm";
 import Parcels from "./pages/Parcels";
 import Guardrails from "./pages/Guardrails";
 import Complaints from "./pages/Complaints";
@@ -49,6 +53,8 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/set-password" element={<SetPassword />} />
+        <Route path="/operator-application" element={<OperatorApplicationForm />} />
         <Route
           element={
             <RequireAuth>
@@ -58,6 +64,8 @@ export default function App() {
         >
           <Route index element={<Dashboard />} />
           <Route path="operators" element={<Operators />} />
+          <Route path="users" element={<Users />} />
+          <Route path="operator-applications" element={<OperatorApplications />} />
           <Route path="parcels" element={<Parcels />} />
           <Route path="guardrails" element={<Guardrails />} />
           <Route path="complaints" element={<Complaints />} />

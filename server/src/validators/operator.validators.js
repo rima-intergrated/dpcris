@@ -5,7 +5,7 @@ const licenseDate = (field) =>
   body(field).optional({ nullable: true }).isISO8601().withMessage(`${field} must be ISO-8601`).toDate();
 
 export const createOperatorValidators = [
-  body("code").trim().notEmpty().withMessage("Operator code is required"),
+  body("code").trim().matches(/^[A-Za-z0-9]{2,10}$/).withMessage("Operator code must be 2-10 letters/digits (no spaces)"),
   body("name").trim().notEmpty().withMessage("Operator name is required"),
   body("tradingName").optional().trim(),
   body("licenseNumber").trim().notEmpty().withMessage("License number is required"),

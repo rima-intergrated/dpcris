@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Building2,
+  ClipboardList,
   FileText,
   Gauge,
   LogOut,
@@ -11,6 +12,7 @@ import {
   ShieldAlert,
   Tags,
   Timer,
+  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -20,6 +22,8 @@ import { cx, prettyEnum } from "../utils/format";
 const NAV = [
   { to: "/", label: "Command Overview", icon: Gauge, end: true },
   { to: "/operators", label: "Operators & Licences", icon: Building2 },
+  { to: "/users", label: "Users & Access", icon: Users, permission: "users:read" },
+  { to: "/operator-applications", label: "Operator Applications", icon: ClipboardList, permission: "operators:applicationsRead" },
   { to: "/parcels", label: "Parcels", icon: Package },
   { to: "/guardrails", label: "AI Guardrails", icon: ShieldAlert, badgeKey: "openGuardrails" },
   { to: "/complaints", label: "Complaints & Evidence", icon: FileText, badgeKey: "openComplaints" },
@@ -29,7 +33,8 @@ const NAV = [
 ];
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, canPermission } = useAuth();
+  const visibleNav = NAV.filter((item) => !item.permission || canPermission(item.permission));
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [badges, setBadges] = useState({});
@@ -74,7 +79,7 @@ export default function Layout() {
         </div>
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-        {NAV.map((item) => {
+        {visibleNav.map((item) => {
           const Icon = item.icon;
           const badge = item.badgeKey ? badges[item.badgeKey] : 0;
           return (

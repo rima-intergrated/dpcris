@@ -27,11 +27,51 @@ export function provisionalQrPayload(idempotencyKey) {
   return `DPCRIS-PENDING|${idempotencyKey}`;
 }
 
-/** Parse a scanned QR/barcode payload into a tracking ID (payload may be "MW-XXX-…|suffix"). */
+/**
+ * Tracking ID check character. Identical algorithm to the server
+ * (server/src/utils/helpers.js, docs/TRACKING_ID_SPEC.md):
+ * weighted sum of base-36 char values over the hyphen-stripped core, mod 36.
+ */
+const CHECK_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+function checkCharValue(char) {
+  if (char >= "0" && char <= "9") return char.charCodeAt(0) - 48;
+  if (char >= "A" && char <= "Z") return char.charCodeAt(0) - 55;
+  return 0;
+}
+
+export function computeTrackingCheckChar(coreTrackingId) {
+  const stripped = String(coreTrackingId).replace(/-/g, "").toUpperCase();
+  let sum = 0;
+  for (let index = 0; index < stripped.length; index += 1) {
+    sum += checkCharValue(stripped[index]) * (index + 1);
+  }
+  return CHECK_ALPHABET[sum % 36];
+}
+
+/** Build a final tracking ID from a reserved offline-block sequence number. */
+export function generateTrackingIdFromSequence(operatorCode, year, sequenceNumber) {
+  const core = `MW-${String(operatorCode).toUpperCase()}-${year}-${String(sequenceNumber).padStart(6, "0")}`;
+  return `${core}-${computeTrackingCheckChar(core)}`;
+}
+
+/** True when the ID carries no check segment (legacy) or its check char matches. */
+export function hasValidTrackingCheckChar(trackingId) {
+  const segments = String(trackingId ?? "").trim().toUpperCase().split("-");
+  if (segments.length === 4) return true;
+  if (segments.length !== 5) return false;
+  return segments[4] === computeTrackingCheckChar(segments.slice(0, 4).join("-"));
+}
+
+/**
+ * Parse a scanned QR/barcode payload into a tracking ID.
+ * Accepts plain IDs, signed QR payloads ("DPCRIS1|MW-…|SIG"), legacy
+ * "MW-…|suffix" payloads, and tracking URLs.
+ */
 export function parseScannedTrackingId(raw) {
   if (!raw) return null;
   const text = String(raw).trim();
-  const match = text.toUpperCase().match(/MW-[A-Z0-9]+-\d{4}-\d+/);
+  const match = text.toUpperCase().match(/MW-[A-Z0-9]+-\d{4}-\d+(?:-[0-9A-Z])?/);
   if (match) return match[0];
   return text || null;
 }

@@ -2,7 +2,7 @@ import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
-import { sha256Hash } from "../utils/helpers.js";
+import { parseTrackingId, parseTrackingIdParts, sha256Hash } from "../utils/helpers.js";
 import { TrackingOtp } from "../models/TrackingOtp.js";
 import { Parcel } from "../models/Parcel.js";
 import { ParcelEvent } from "../models/ParcelEvent.js";
@@ -40,12 +40,17 @@ export function matchPhoneRole(parcel, phone) {
 }
 
 export function extractTrackingId(text) {
-  const match = String(text ?? "").toUpperCase().match(/MW-[A-Z0-9]+-\d{4}-\d+/);
-  return match ? match[0] : null;
+  return parseTrackingId(text);
 }
 
 export async function findParcelByTrackingId(trackingId) {
-  return Parcel.findOne({ trackingId: String(trackingId).trim().toUpperCase() });
+  const normalized = parseTrackingId(trackingId) || String(trackingId).trim().toUpperCase();
+  const parcel = await Parcel.findOne({ trackingId: normalized });
+  if (parcel) return parcel;
+  // Legacy parcels stored without the check segment remain findable.
+  const parts = parseTrackingIdParts(normalized);
+  if (parts?.checkChar) return Parcel.findOne({ trackingId: parts.core });
+  return null;
 }
 
 // ---- OTP challenges ----

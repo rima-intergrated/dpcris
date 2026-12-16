@@ -4,14 +4,23 @@ import { env } from "../config/env.js";
 import { ApiError } from "../utils/ApiError.js";
 import { User } from "../models/User.js";
 
-const baseClaims = (user) => ({
+/** Canonical login surface per role when a client does not state one explicitly. */
+export function defaultAudienceForRole(role) {
+  if (role === "FIELD_AGENT") return "field";
+  if (role === "CONSUMER") return "consumer";
+  return "web"; // MACRA_* and OPERATOR_ADMIN administer from the web Command Centre
+}
+
+const baseClaims = (user, extra = {}) => ({
   sub: String(user._id),
   role: user.role,
   operatorId: user.operatorId ? String(user.operatorId) : null,
+  aud: extra.audience || defaultAudienceForRole(user.role),
+  tv: user.tokenVersion || 0,
 });
 
 export function signToken(user, extra = {}, expiresIn = env.jwtExpiresIn) {
-  return jwt.sign({ ...baseClaims(user), type: "access", ...extra }, env.jwtSecret, {
+  return jwt.sign({ ...baseClaims(user, extra), type: "access", ...extra }, env.jwtSecret, {
     expiresIn,
   });
 }
@@ -20,8 +29,8 @@ export function signAccessToken(user, extra = {}) {
   return signToken(user, extra, env.jwtExpiresIn);
 }
 
-export function signRefreshToken(user) {
-  return jwt.sign({ ...baseClaims(user), type: "refresh" }, env.jwtSecret, {
+export function signRefreshToken(user, extra = {}) {
+  return jwt.sign({ ...baseClaims(user, extra), type: "refresh", ...extra }, env.jwtSecret, {
     expiresIn: env.jwtRefreshExpiresIn,
   });
 }
@@ -45,6 +54,8 @@ async function loadUserFromPayload(req, payload) {
     "-passwordHash -mfaSecret -mfaCodeHash -mfaCodeExpiresAt -nationalIdHash"
   );
   if (!user || user.status !== "ACTIVE") throw invalidSession("Invalid or inactive account");
+  // Tokens issued before a password reset carry an older token version.
+  if ((payload.tv || 0) !== (user.tokenVersion || 0)) throw invalidSession();
   req.user = user;
   return user;
 }

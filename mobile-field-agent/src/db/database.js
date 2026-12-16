@@ -24,6 +24,16 @@ async function getDb() {
           created_at INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS idx_sync_queue_retry ON sync_queue(next_retry_at, created_at);
+        CREATE TABLE IF NOT EXISTS id_blocks (
+          allocation_id TEXT PRIMARY KEY,
+          operator_code TEXT NOT NULL,
+          year INTEGER NOT NULL,
+          device_id TEXT NOT NULL,
+          start_sequence INTEGER NOT NULL,
+          end_sequence INTEGER NOT NULL,
+          next_sequence INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        );
       `);
       return db;
     })();
@@ -79,6 +89,72 @@ export async function recordFailure(id, errorMessage) {
     [attempts, nextRetryAt, String(errorMessage || "Sync failed").slice(0, 300), id]
   );
   return { attempts, nextRetryAt };
+}
+
+/** Persist a server-reserved offline ID block (or refresh its cursor). */
+export async function saveIdBlock(allocation) {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO id_blocks (allocation_id, operator_code, year, device_id, start_sequence, end_sequence, next_sequence, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(allocation_id) DO UPDATE SET operator_code = excluded.operator_code, year = excluded.year,
+       device_id = excluded.device_id, end_sequence = excluded.end_sequence`,
+    [
+      allocation.allocationId,
+      allocation.operatorCode,
+      allocation.year,
+      allocation.deviceId,
+      allocation.startSequence,
+      allocation.endSequence,
+      allocation.startSequence,
+      Date.now(),
+    ]
+  );
+}
+
+export async function getIdBlockStatus() {
+  const db = await getDb();
+  const row = await db.getFirstAsync(
+    "SELECT * FROM id_blocks WHERE next_sequence <= end_sequence ORDER BY created_at DESC LIMIT 1"
+  );
+  if (!row) return null;
+  return { ...row, remaining: row.end_sequence - row.next_sequence + 1 };
+}
+
+/**
+ * Atomically consume the next sequence number from the active block.
+ * Optimistic update (guarded on the read value) so rapid captures cannot
+ * issue the same number twice.
+ */
+export async function consumeBlockSequence() {
+  const db = await getDb();
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const row = await db.getFirstAsync(
+      "SELECT * FROM id_blocks WHERE next_sequence <= end_sequence ORDER BY created_at DESC LIMIT 1"
+    );
+    if (!row) return null;
+    const result = await db.runAsync(
+      "UPDATE id_blocks SET next_sequence = ? WHERE allocation_id = ? AND next_sequence = ?",
+      [row.next_sequence + 1, row.allocation_id, row.next_sequence]
+    );
+    if (result.changes === 1) {
+      return {
+        allocationId: row.allocation_id,
+        operatorCode: row.operator_code,
+        year: row.year,
+        deviceId: row.device_id,
+        sequenceNumber: row.next_sequence,
+        remaining: row.end_sequence - row.next_sequence,
+      };
+    }
+  }
+  return null;
+}
+
+/** Drop local blocks (called on sign-out; unused numbers simply remain gaps). */
+export async function clearIdBlocks() {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM id_blocks");
 }
 
 export async function listAllQueued(limit = 100) {

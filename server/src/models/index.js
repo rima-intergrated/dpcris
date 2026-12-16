@@ -1,4 +1,5 @@
 export { Operator } from "./Operator.js";
+export { OperatorApplication } from "./OperatorApplication.js";
 export { User } from "./User.js";
 export { ApiClient } from "./ApiClient.js";
 export { Parcel } from "./Parcel.js";
@@ -13,5 +14,6 @@ export { AuditLog } from "./AuditLog.js";
 export { GuardrailAction } from "./GuardrailAction.js";
 export { LicenseSyncRecord } from "./LicenseSyncRecord.js";
 export { IdempotencyKey } from "./IdempotencyKey.js";
-export { Counter, nextSequence } from "./Counter.js";
+export { Counter, nextSequence, nextSequenceBlock } from "./Counter.js";
+export { SequenceAllocation } from "./SequenceAllocation.js";
 export { TrackingOtp } from "./TrackingOtp.js";

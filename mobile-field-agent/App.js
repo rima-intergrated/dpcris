@@ -11,14 +11,15 @@ import {
   Inter_800ExtraBold,
   Inter_900Black,
 } from "@expo-google-fonts/inter";
-import { initDb, countPending } from "./src/db/database";
+import { initDb, countPending, clearIdBlocks } from "./src/db/database";
 import { clearSession, getStoredAgent, getToken } from "./src/services/api";
-import { syncPending } from "./src/services/syncEngine";
+import { ensureIdBlock, syncPending } from "./src/services/syncEngine";
 import LoginScreen from "./src/screens/LoginScreen";
 import CaptureScreen from "./src/screens/CaptureScreen";
 import QueueScreen from "./src/screens/QueueScreen";
 import ScanScreen from "./src/screens/ScanScreen";
 import ParcelsScreen from "./src/screens/ParcelsScreen";
+import ProfileScreen from "./src/screens/ProfileScreen";
 import { COLORS } from "./src/components/ui";
 
 const TABS = [
@@ -26,6 +27,7 @@ const TABS = [
   { key: "scan", label: "Scan" },
   { key: "queue", label: "Queue" },
   { key: "parcels", label: "Parcels" },
+  { key: "profile", label: "Profile" },
 ];
 
 export default function App() {
@@ -62,6 +64,11 @@ export default function App() {
       await refreshQueue();
     })();
   }, [refreshQueue]);
+
+  // Reserve/top-up the offline tracking-ID block whenever a session starts.
+  useEffect(() => {
+    if (agent) ensureIdBlock().catch(() => {});
+  }, [agent]);
 
   // Auto-sync whenever connectivity returns (offline-first resilience).
   useEffect(() => {
@@ -112,7 +119,7 @@ export default function App() {
               {online ? "â— Online" : "â— Offline â€” queueing"}
             </Text>
             <Pressable
-              onPress={async () => { await clearSession(); setAgent(null); }}
+              onPress={async () => { await clearIdBlocks().catch(() => {}); await clearSession(); setAgent(null); }}
               hitSlop={8}
             >
               <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.primaryDark, fontSize: 12, fontWeight: "700" }}>Sign out</Text>
@@ -126,6 +133,7 @@ export default function App() {
         {tab === "scan" && <ScanScreen onQueued={refreshQueue} />}
         {tab === "queue" && <QueueScreen refreshSignal={queueSignal} />}
         {tab === "parcels" && <ParcelsScreen />}
+        {tab === "profile" && <ProfileScreen />}
       </View>
 
       <View style={{ flexDirection: "row", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E3E3E3" }}>

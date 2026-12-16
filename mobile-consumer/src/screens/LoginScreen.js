@@ -23,7 +23,7 @@ export default function LoginScreen({ onLoggedIn }) {
         await setSession(data);
         onLoggedIn(data.user);
       } else {
-        data = await api.post("/auth/login", { email, password });
+        data = await api.post("/auth/login", { email, password, audience: "consumer" });
         if (data.mfaRequired) throw new Error("MACRA accounts use the Command Centre, not this consumer app.");
         await setSession(data);
         onLoggedIn(data.user);

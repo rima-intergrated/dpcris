@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, clearSession, getStoredUser, storeSession } from "../services/api";
+import { hasPermission } from "../utils/permissions";
 
 const AuthContext = createContext(null);
 
@@ -37,7 +38,7 @@ export function AuthProvider({ children }) {
 
   /** Returns { ok:true } or { mfaRequired:true, userId, devCode } for the simulated MFA step. */
   const login = useCallback(async (email, password) => {
-    const data = await api.post("/auth/login", { email, password });
+    const data = await api.post("/auth/login", { email, password, audience: "web" });
     if (data.mfaRequired) {
       return { mfaRequired: true, userId: data.userId, devCode: data.devCode, expiresAt: data.expiresAt };
     }
@@ -47,10 +48,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const verifyMfa = useCallback(async (userId, code) => {
-    const data = await api.post("/auth/mfa/verify", { userId, code });
+    const data = await api.post("/auth/mfa/verify", { userId, code, audience: "web" });
     storeSession(data);
     setUser(data.user);
     return data;
+  }, []);
+
+  /** Store a session returned by invite-acceptance / password-reset completion. */
+  const acceptSession = useCallback((data) => {
+    storeSession(data);
+    setUser(data.user);
   }, []);
 
   const logout = useCallback(async () => {
@@ -68,9 +75,14 @@ export function AuthProvider({ children }) {
     [user]
   );
 
+  const canPermission = useCallback(
+    (permission) => Boolean(user && hasPermission(user.role, permission)),
+    [user]
+  );
+
   const value = useMemo(
-    () => ({ user, loading, login, verifyMfa, logout, hasRole }),
-    [user, loading, login, verifyMfa, logout, hasRole]
+    () => ({ user, loading, login, verifyMfa, logout, hasRole, canPermission, acceptSession }),
+    [user, loading, login, verifyMfa, logout, hasRole, canPermission, acceptSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

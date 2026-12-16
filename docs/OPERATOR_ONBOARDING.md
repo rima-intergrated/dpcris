@@ -15,8 +15,19 @@ Live API contract: `GET /api/docs` on your DPCRIS API host.
 
 ## 1. What MACRA does for you
 
+Operators reach DPCRIS by one of two routes, both ending in the same place —
+a MACRA_ADMIN-provisioned tenant with an invited first admin:
+
+- **Online application:** companies apply at `/operator-application` (public).
+  MACRA officers review (`Operator Applications` in the Command Centre);
+  only an **APPROVED** application converted by a MACRA administrator creates
+  the tenant. Applying alone creates no account and authorises no operations.
+- **Direct registration:** for already-licensed operators, a MACRA
+  administrator uses **Register operator** on the Operators page.
+
 1. **Creates your operator (tenant) record** with licence number and status.
-2. **Creates your operator-admin account** (you then create field agents).
+2. **Invites your operator-admin account** (secure single-use link — you then
+   create field agents the same way).
 3. Issues **API keys** for your systems (optional, for system-to-system ingest).
 4. Confirms your **tariffs** and **service standards** are published before go-live.
 
@@ -38,26 +49,32 @@ curl -X POST https://<dpcris-api>/api/v1/operators \
       }'
 ```
 
-`code` is your tracking-ID prefix (`MW-<CODE>-<YYYY>-<seq>`); codes and
-licence numbers are unique — duplicates return `409`.
+`code` is your tracking-ID prefix (`MW-<CODE>-<YYYY>-<seq>-<check>`), 2-10
+letters/digits, and cannot be changed later; codes and licence numbers are
+unique — duplicates return `409`. A `VALID` licence requires an expiry date.
+In the Command Centre this is the **Register operator** wizard (step 1:
+licence details, step 2: first-admin invite, step 3: share the invite link).
 
 ## 3. Step 2 — Your accounts
 
 Operator admins are created by MACRA and are bound to your tenant
-(operator-scoped roles *must* have an `operatorId`):
+(operator-scoped roles *must* have an `operatorId`). No password is ever set
+by an administrator: the account starts `PENDING` and the user sets their own
+password from a single-use invite link (72h), shared by the admin via copy,
+email, WhatsApp or SMS:
 
 ```bash
 curl -X POST https://<dpcris-api>/api/v1/users \
   -H "Authorization: Bearer <macra_token>" -H "Content-Type: application/json" \
   -d '{ "fullName": "MPS Admin", "email": "admin@mps.mw",
-        "password": "<strong-temporary>", "role": "OPERATOR_ADMIN",
-        "operatorId": "<operatorId-from-step-1>" }'
+        "role": "OPERATOR_ADMIN", "operatorId": "<operatorId-from-step-1>" }'
+# 201 { user: { ..., "status": "PENDING" }, "inviteLink": "https://…/set-password?type=invite&token=…" }
 ```
 
-Your admin can then create field agents (same endpoint, `role: "FIELD_AGENT"`,
-tenant forced to yours). Field agents sign in to the mobile app with these
-accounts. **On staff exit:** suspend immediately —
-`POST /api/v1/users/<id>/suspend` (audited; tokens stop working).
+Your admin can then create field agents the same way (`role: "FIELD_AGENT"`,
+tenant forced to yours; **My Team** in the Command Centre) and sign in to the
+mobile app once they accept their invite. **On staff exit:** suspend
+immediately — `POST /api/v1/users/<id>/suspend` (audited; tokens stop working).
 
 ## 4. Licence lifecycle — what the statuses mean
 
@@ -103,10 +120,11 @@ npm start --prefix mobile-field-agent   # Expo: press a (Android) / i (iOS) or s
   the same network, e.g. `https://api.macra.example.mw/api/v1`).
 - Agents sign in with their field-agent accounts; captures auto-scope to your tenant.
 - **Offline behaviour to train on:** parcels/events save locally instantly and
-  sync when connectivity returns; the Queue tab shows attempts and next retry;
-  a provisional QR is shown offline and replaced by the official tracking QR
-  after first sync. Never re-type a parcel because “sync failed” — retries are
-  deduplicated by idempotency key.
+  sync when connectivity returns; the Queue tab shows attempts and next retry.
+  Tracking IDs are issued offline from a reserved ID block (see
+  `TRACKING_ID_SPEC.md`), so the printed QR/barcode label is final from capture
+  and never reprinted after sync. Never re-type a parcel because “sync failed” —
+  retries are deduplicated by idempotency key.
 - Consent: the consent switch must reflect the customer’s explicit choice at
   handover; alerts (arrival/collection) are only sent with consent on.
 
@@ -192,7 +210,7 @@ Re-uploading the same file with the same `idempotency_key`s is safe (deduped).
 ## 10. Go-live checklist
 
 - [ ] Operator record + licence number verified; status `VALID` with future expiry
-- [ ] Operator admin + field agents created; leavers suspended; passwords rotated from demo values
+- [ ] Operator admin + field agents invited and activated via their links; leavers suspended
 - [ ] Tariffs published for every live route/service/band (check resolution in a test capture)
 - [ ] Service standards configured; a test parcel shows correct `expectedDeliveryAt`
 - [ ] Field app installed on pilot devices; offline capture → sync → QR verified against the API

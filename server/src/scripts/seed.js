@@ -146,6 +146,7 @@ async function seed() {
     {
       email: "agent@mps.mw",
       fullName: "MPS Field Agent Lilongwe",
+      staffCode: "MPS-AG-001",
       phone: "+265 999 200 002",
       passwordHash,
       role: USER_ROLES.FIELD_AGENT,

@@ -1,20 +1,31 @@
 ﻿import { Router } from "express";
 import { param } from "express-validator";
 import { requireAuth } from "../middleware/auth.js";
-import { requireRole, enforceTenantScope } from "../middleware/authorize.js";
+import { enforceTenantScope, requireAudience, requirePermission } from "../middleware/authorize.js";
 import { validate } from "../middleware/validate.js";
-import { USER_ROLES } from "../utils/constants.js";
+import { PERMISSIONS, TOKEN_AUDIENCES } from "../utils/constants.js";
 import { createUserValidators, updateUserValidators } from "../validators/admin.validators.js";
-import { createUser, listUsers, suspendUser, updateUser } from "../controllers/user.controller.js";
+import {
+  createPasswordResetLink,
+  createUser,
+  listUsers,
+  reactivateUser,
+  resendInvite,
+  suspendUser,
+  updateUser,
+} from "../controllers/user.controller.js";
 
 const router = Router();
 
-router.use(requireAuth, enforceTenantScope);
-router.get("/", requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN), listUsers);
-router.post("/", requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN), createUserValidators, validate, createUser);
-router.patch("/:id", requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN), updateUserValidators, validate, updateUser);
-router.post("/:id/suspend", requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN), [param("id").isMongoId().withMessage("Invalid user id")], validate, suspendUser);
+// User administration is a web (Command Centre / operator workspace) surface only.
+router.use(requireAuth, enforceTenantScope, requireAudience(TOKEN_AUDIENCES.WEB));
+router.get("/", requirePermission(PERMISSIONS.USERS_READ), listUsers);
+router.post("/", requirePermission(PERMISSIONS.USERS_WRITE), createUserValidators, validate, createUser);
+router.patch("/:id", requirePermission(PERMISSIONS.USERS_WRITE), updateUserValidators, validate, updateUser);
+const userIdParam = [param("id").isMongoId().withMessage("Invalid user id")];
+router.post("/:id/suspend", requirePermission(PERMISSIONS.USERS_SUSPEND), userIdParam, validate, suspendUser);
+router.post("/:id/reactivate", requirePermission(PERMISSIONS.USERS_WRITE), userIdParam, validate, reactivateUser);
+router.post("/:id/resend-invite", requirePermission(PERMISSIONS.USERS_WRITE), userIdParam, validate, resendInvite);
+router.post("/:id/reset-password-link", requirePermission(PERMISSIONS.USERS_WRITE), userIdParam, validate, createPasswordResetLink);
 
 export default router;
-
-

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { enqueueParcel, syncPending } from "../services/syncEngine";
+import { enqueueParcel, issueNextTrackingId, syncPending } from "../services/syncEngine";
+import Barcode from "../components/Barcode";
 import { createIdempotencyKey, hasErrors, provisionalQrPayload, validateParcelForm } from "../utils/backoff";
 import {
   ChipSelector,
@@ -39,7 +40,7 @@ export default function CaptureScreen({ onQueued }) {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(null); // { idempotencyKey, trackingId? }
+  const [saved, setSaved] = useState(null); // { idempotencyKey, trackingId?, remaining? }
   const [notice, setNotice] = useState("");
 
   const setFormField = (fieldName) => (value) =>
@@ -67,13 +68,28 @@ export default function CaptureScreen({ onQueued }) {
     setNotice("");
     try {
       const idempotencyKey = createIdempotencyKey();
-      await enqueueParcel({ ...payload, idempotencyKey });
-      setSaved({ idempotencyKey, trackingId: null });
+      // Issue the FINAL tracking ID now from this device's reserved block
+      // (works offline; the printed label never needs reprinting after sync).
+      // Falls back to a provisional code only before any block was reserved.
+      const issued = await issueNextTrackingId().catch(() => null);
+      await enqueueParcel({
+        ...payload,
+        idempotencyKey,
+        ...(issued ? { trackingId: issued.trackingId, deviceId: issued.deviceId } : {}),
+      });
+      setSaved({ idempotencyKey, trackingId: issued?.trackingId || null, remaining: issued?.remaining });
       // Try to sync immediately; if offline it stays queued with backoff.
       const result = await syncPending().catch((e) => ({ synced: 0, failed: 0, networkError: e.message }));
       if (result.createdTrackingIds?.[idempotencyKey]) {
-        setSaved({ idempotencyKey, trackingId: result.createdTrackingIds[idempotencyKey] });
+        setSaved({ idempotencyKey, trackingId: result.createdTrackingIds[idempotencyKey], remaining: issued?.remaining });
         setNotice(`Synced â€” tracking ID ${result.createdTrackingIds[idempotencyKey]} assigned.`);
+      } else if (issued) {
+        setNotice(
+          `Final tracking ID ${issued.trackingId} assigned on this device.` +
+            (issued.remaining <= 10
+              ? " Your ID block is running low and will renew on next connection."
+              : " It will sync automatically when a connection returns (no duplicates).")
+        );
       } else if (result.networkError) {
         setNotice("Saved offline. It will sync automatically when a connection returns (no duplicates).");
       } else {
@@ -104,13 +120,19 @@ export default function CaptureScreen({ onQueued }) {
       {qrValue ? (
         <View style={[styles.card, { alignItems: "center" }]}>
           <QRCode value={qrValue} size={180} />
+          {saved.trackingId ? (
+            <View style={{ width: "100%", marginTop: 10 }}>
+              <Barcode value={saved.trackingId} height={52} />
+            </View>
+          ) : null}
           <Text style={{ fontFamily: "Inter_800ExtraBold", fontWeight: "800", color: "#212121", marginTop: 8 }}>
             {saved.trackingId || "PENDING â€” provisional code"}
           </Text>
           <Text style={{ fontFamily: "Inter_400Regular", fontSize: 12, color: "#5C5C5C", textAlign: "center" }}>
             {saved.trackingId
-              ? "Print/store this with the parcel. Couriers scan it for status updates."
-              : "This provisional QR is replaced by the official tracking QR after first sync."}
+              ? "Final label - print/keep with the parcel. Couriers scan the QR or barcode for status updates." +
+                (saved.remaining != null && saved.remaining <= 10 ? " ID block running low: renews on next connection." : "")
+              : "No ID block reserved yet (first sign-in needs connectivity once). This provisional QR is replaced after sync."}
           </Text>
         </View>
       ) : null}

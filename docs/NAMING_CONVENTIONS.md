@@ -23,8 +23,8 @@ and mobile apps. Shared helpers such as `round2` live in
   `anonymizeExpiredPii`, `escapeRegExp`, `sha256Hash`, `generateTrackingId`.
 - **HTTP handlers** are verb/noun phrases matching the route action:
   `listParcels`, `createParcel`, `appendEvent`, `overrideGuardrail`, `me`, `login`.
-- **Middleware primaries**: `requireAuth`, `requireRole`,
-  `requireTrackingToken`, `enforceTenantScope`. Use only these names in new code.
+- **Middleware primaries**: `requireAuth`, `requireRole`, `requirePermission`,
+  `requireAudience`, `requireTrackingToken`, `enforceTenantScope`. Use only these names in new code.
 - **Predicates/assertions** start with `is`/`has`/`requires`/`assert`:
   `isTerminalStatus`, `isMacraRole`, `requiresMfa`, `assertTransition`,
   `assertLicensedOperator`, `phoneKeyMatches`.

@@ -31,6 +31,17 @@ export const createParcelValidators = [
   body("consentEvidence").optional().trim(),
   body("operatorId").optional().isMongoId().withMessage("Invalid operatorId"),
   body("idempotencyKey").optional().trim(),
+  // Offline-issued IDs from a reserved block. Format/allocation are validated
+  // in the service for FIELD_APP captures; ingest clients may send their own
+  // reference here, which is ignored (server assigns the tracking ID).
+  body("trackingId").optional({ checkFalsy: true }).trim().isLength({ max: 40 }).withMessage("trackingId is too long"),
+  body("deviceId").optional({ checkFalsy: true }).trim().isLength({ max: 80 }).withMessage("deviceId is too long"),
+];
+
+export const reserveIdBlockValidators = [
+  body("deviceId").trim().isLength({ min: 3, max: 80 }).withMessage("deviceId is required (3-80 chars)"),
+  body("size").optional().isInt({ min: 1, max: 500 }).withMessage("size must be between 1 and 500").toInt(),
+  body("operatorId").optional().isMongoId().withMessage("Invalid operatorId"),
 ];
 
 export const parcelTrackingValidators = [

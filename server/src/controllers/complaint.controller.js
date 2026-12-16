@@ -19,7 +19,7 @@ import {
   getComplaintForConsumer,
   getComplaintForTenant,
 } from "../services/complaint.service.js";
-import { normalizePhoneKey } from "../services/tracking.service.js";
+import { findParcelByTrackingId, normalizePhoneKey } from "../services/tracking.service.js";
 
 /** MACRA/operator -> tenant lookup; CONSUMER -> own-phone lookup. */
 async function resolveComplaintAccess(req, id) {
@@ -68,7 +68,7 @@ export const getComplaint = asyncHandler(async (req, res) => {
 export const createComplaint = asyncHandler(async (req, res) => {
   let parcel = null;
   if (req.body.trackingId) {
-    parcel = await Parcel.findOne({ trackingId: String(req.body.trackingId).trim() });
+    parcel = await findParcelByTrackingId(req.body.trackingId);
     if (!parcel) throw new ApiError(404, "Parcel referenced by trackingId was not found");
   } else if (req.body.parcelId) {
     parcel = await Parcel.findById(req.body.parcelId);

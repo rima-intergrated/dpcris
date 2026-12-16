@@ -1,5 +1,37 @@
 import { ApiError } from "../utils/ApiError.js";
-import { USER_ROLES } from "../utils/constants.js";
+import { ROLE_PERMISSIONS, USER_ROLES } from "../utils/constants.js";
+
+export function hasPermission(role, permission) {
+  return (ROLE_PERMISSIONS[role] || []).includes(permission);
+}
+
+/**
+ * Permission-based variant of requireRole. Usage:
+ * requirePermission(PERMISSIONS.PARCELS_WRITE)
+ * Any one of the listed permissions grants access (same semantics as requireRole).
+ */
+export function requirePermission(...allowedPermissions) {
+  return (req, res, next) => {
+    if (!req.user) return next(new ApiError(401, "Authentication required"));
+    if (!allowedPermissions.some((permission) => hasPermission(req.user.role, permission))) {
+      return next(new ApiError(403, "Forbidden: insufficient permission"));
+    }
+    next();
+  };
+}
+
+/** Restrict a route to tokens issued for the given login surface(s) (web/field/consumer). */
+export function requireAudience(...allowedAudiences) {
+  return (req, res, next) => {
+    const audience = req.auth?.payload?.aud;
+    if (audience && !allowedAudiences.includes(audience)) {
+      const err = new ApiError(403, "This session was issued for a different app");
+      err.code = "AUDIENCE_MISMATCH";
+      return next(err);
+    }
+    next();
+  };
+}
 
 /**
  * Role-based access control.

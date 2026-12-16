@@ -70,8 +70,25 @@ export const api = {
   patch: (path, body) => request("PATCH", path, body),
 };
 
+const DEVICE_KEY = "dpcris_device_id";
+
+/** Stable per-install device ID used to bind reserved tracking-ID blocks. */
+export async function getOrCreateDeviceId() {
+  const existing = await SecureStore.getItemAsync(DEVICE_KEY);
+  if (existing) return existing;
+  const seg = (len) => {
+    let value = "";
+    const hex = "0123456789abcdef";
+    for (let index = 0; index < len; index += 1) value += hex[Math.floor(Math.random() * 16)];
+    return value;
+  };
+  const deviceId = `dev-${seg(12)}`;
+  await SecureStore.setItemAsync(DEVICE_KEY, deviceId);
+  return deviceId;
+}
+
 export async function login(email, password) {
-  const data = await api.post("/auth/login", { email, password });
+  const data = await api.post("/auth/login", { email, password, audience: "field" });
   if (data.mfaRequired) {
     const err = new Error("This account requires MACRA MFA — use a field-agent account (e.g. agent@mps.mw).");
     err.code = "MFA_REQUIRED";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { apiErrorMessage } from "../services/api";
+import { api, apiErrorMessage } from "../services/api";
 import { btnPrimary, cardCls, Field, inputCls } from "../components/ui";
 import { cx } from "../utils/format";
 
@@ -24,6 +24,9 @@ export default function Login() {
   const [error, setError] = useState("");
   const [mfa, setMfa] = useState(null); // { userId, devCode, expiresAt }
   const [code, setCode] = useState("");
+  const [mode, setMode] = useState("sign-in"); // "sign-in" | "forgot"
+  const [notice, setNotice] = useState("");
+  const [devResetLink, setDevResetLink] = useState("");
 
   const finish = () => navigate(from, { replace: true });
 
@@ -41,6 +44,23 @@ export default function Login() {
       }
     } catch (err) {
       setError(apiErrorMessage(err, "Login failed. Check your email and password."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onForgotPassword = async (e) => {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+    setDevResetLink("");
+    setBusy(true);
+    try {
+      const data = await api.post("/auth/forgot-password", { email: email.trim() });
+      setNotice(data.message || "If an account exists for that email, a password reset link has been sent.");
+      if (data.devLink) setDevResetLink(data.devLink);
+    } catch (err) {
+      setError(apiErrorMessage(err, "Could not request a password reset. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -74,7 +94,52 @@ export default function Login() {
         </div>
 
         <div className={cx(cardCls, "p-6")}>
-          {!mfa ? (
+          {mode === "forgot" ? (
+            <form onSubmit={onForgotPassword} className="space-y-4">
+              <h2 className="text-base font-bold text-gray-900">Forgot password?</h2>
+              <p className="text-sm text-gray-600">
+                Enter your account email and we will send you a secure, single-use reset link. It expires in
+                about an hour — treat it like a password and do not share it.
+              </p>
+              <Field label="Email address">
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    className={cx(inputCls, "pl-9")}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="username"
+                    placeholder="you@macra.mw"
+                  />
+                </div>
+              </Field>
+              {notice ? (
+                <p className="rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-800">{notice}</p>
+              ) : null}
+              {devResetLink ? (
+                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">
+                  Development mode — your reset link is{" "}
+                  <a className="font-semibold underline break-all" href={devResetLink}>{devResetLink}</a>
+                </p>
+              ) : null}
+              {error ? (
+                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+              ) : null}
+              <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Send reset link
+              </button>
+              <button
+                type="button"
+                className="w-full text-center text-sm font-medium text-gray-600 hover:text-gray-800"
+                onClick={() => { setMode("sign-in"); setError(""); setNotice(""); setDevResetLink(""); }}
+              >
+                Back to sign in
+              </button>
+            </form>
+          ) : !mfa ? (
             <form onSubmit={onSubmit} className="space-y-4">
               <h2 className="text-base font-bold text-gray-900">Sign in</h2>
               <Field label="Email address">
@@ -110,6 +175,13 @@ export default function Login() {
               <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                 Sign in
+              </button>
+              <button
+                type="button"
+                className="w-full text-center text-sm font-medium text-macra-redDark hover:underline"
+                onClick={() => { setMode("forgot"); setError(""); }}
+              >
+                Forgot password?
               </button>
               <div className="rounded-lg bg-gray-50 px-3 py-3 text-xs text-gray-700">
                 <p className="font-semibold text-gray-900">Demo accounts (password: Password123!)</p>

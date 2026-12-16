@@ -103,32 +103,32 @@ function statusSentence(parcel, language, intent) {
 
 const TEMPLATES = {
   en: {
-    greeting: "Moni! I'm the DPCRIS tracking assistant. I can check your parcel status â€” please share your tracking ID (format MW-XXX-2026-000000).",
+    greeting: "Moni! I'm the DPCRIS tracking assistant. I can check your parcel status â€” please share your tracking ID (format MW-XXX-2026-000000-X).",
     thanks: "You're welcome! Zikomo. Is there anything else about your parcel I can help with?",
     human: "For anything beyond tracking, a MACRA officer can help via the depot or the complaints section in the consumer app. Please lodge a formal complaint there so evidence can be attached.",
     complaint_help: "You can lodge a formal complaint in the consumer app (Complaints tab) â€” choose Delay, Loss, Damage, Overcharge or Misconduct and attach photos/documents if you have them. A reference number is issued instantly.",
-    ask_tracking: "To check a parcel I need its tracking ID (format MW-XXX-2026-000000), printed on your receipt/QR label.",
+    ask_tracking: "To check a parcel I need its tracking ID (format MW-XXX-2026-000000-X), printed on your receipt/QR label.",
     ask_phone: (tid) => `Before I share details for ${tid}, please confirm the phone number used for this parcel (sender or receiver) so I can send a one-time verification code.`,
     otp_sent: "I've sent a 6-digit verification code to that phone number (simulated SMS). Please reply with the code to continue.",
     otp_invalid: "That code didn't match. Please check and try again, or ask for a new code.",
     otp_verified: "Thank you â€” phone verified. ",
     not_found: "I couldn't find a parcel with that tracking ID. Please double-check the ID on your receipt.",
     phone_mismatch: "That phone number doesn't match the number on file for this parcel, so I can't send a code to it. Please use the sender or receiver number from the receipt.",
-    fallback: "I can help track parcels, confirm if a parcel has arrived, or explain delays. Please share your tracking ID (MW-XXX-2026-000000) to begin.",
+    fallback: "I can help track parcels, confirm if a parcel has arrived, or explain delays. Please share your tracking ID (MW-XXX-2026-000000-X) to begin.",
   },
   ny: {
-    greeting: "Moni! Ndiine wothandizira wa DPCRIS. Ndingathe kufufuza momwe phukusi lanu lilili â€” chonde ndipatseni nambala yotsatira ya phukusi (MW-XXX-2026-000000).",
+    greeting: "Moni! Ndiine wothandizira wa DPCRIS. Ndingathe kufufuza momwe phukusi lanu lilili â€” chonde ndipatseni nambala yotsatira ya phukusi (MW-XXX-2026-000000-X).",
     thanks: "Zikomo! Kodi pali china chake chake chothandiza pa phukusi lanu?",
     human: "Pa zinthu zina kuposera kutsatira phukusi, officer wa MACRA angakuthandizeni pa depo kapena mu gawo la madandaulo mu app ya ogwirizitsa. Chonde ikani dandaulo lanu kumeneko kuti umboni uwonjezedwe.",
     complaint_help: "Mungathe kuika dandaulo mu app ya ogwirizitsa (tab ya Madandaulo) â€” sankhani Pochedwa, Kotayika, Kowonongeka, Kulipiritsa modabwitsa kapena Khalidwe loipa, ndikuphatikiza zithunzi/mapepala ngati muli nawo. Nambala ya chidziwitso imaperekedwa mwamsanga.",
-    ask_tracking: "Kuti ndifufuze phukusi, ndikufuna nambala yotsatira ya phukusi (MW-XXX-2026-000000), yolembedwa pa risiti/QR label yanu.",
+    ask_tracking: "Kuti ndifufuze phukusi, ndikufuna nambala yotsatira ya phukusi (MW-XXX-2026-000000-X), yolembedwa pa risiti/QR label yanu.",
     ask_phone: (tid) => `Ndisanapereke zambiri za ${tid}, chonde tsimikizani nambala ya foni yomwe imagwiritsidwa ntchito pa phukusi ili (ya wotumiza kapena wolandira) kuti nditumize nambala yotsimikizira kangapo.`,
     otp_sent: "Ndatumiza nambala yotsimikizira ya nambala 6 ku foni imeneyo (SMS yoyeserera). Chonde yang'anani ndikuyankha ndi nambala imeneyo.",
     otp_invalid: "Nambala imeneyo sindinaipeze. Chonde yang'anani bwino ndikuyesanso, kapena pemphani nambala yatsopano.",
     otp_verified: "Zikomo â€” foni yatsimikiziridwa. ",
     not_found: "Sinapeze phukusi ndi nambala yotsatirira imeneyo. Chonde yang'anani bwino ID pa risiti yanu.",
     phone_mismatch: "Nambala ya foni imeneyo sikugwirizana ndi yomwe ili pa fayilo ya phukusi ili, kotero sindingatume nambala kumeneko. Chonde gwiritsani ntchito nambala ya wotumiza kapena wolandira yochokera pa risiti.",
-    fallback: "Ndingakuthandizeni kutsatira phukusi, kutsimikiza ngati phukusi lafika, kapena kufotokoza pochedwa. Chonde ndipatseni nambala yanu yotsatira (MW-XXX-2026-000000).",
+    fallback: "Ndingakuthandizeni kutsatira phukusi, kutsimikiza ngati phukusi lafika, kapena kufotokoza pochedwa. Chonde ndipatseni nambala yanu yotsatira (MW-XXX-2026-000000-X).",
   },
 };
 

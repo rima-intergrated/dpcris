@@ -8,6 +8,7 @@ import {
   appendParcelStatusEvent,
   createParcelRecord,
   getParcelByTrackingIdForTenant,
+  reserveTrackingIdBlock,
 } from "../services/parcel.service.js";
 import { evaluateParcelSla } from "../services/sla.service.js";
 import { evaluateParcelGuardrails } from "../services/guardrail.service.js";
@@ -46,6 +47,27 @@ export const createParcel = asyncHandler(async (req, res) => {
     deduped,
     ...(warnings?.length ? { warnings } : {}),
     ...(tariffMeta ? { tariff: tariffMeta } : {}),
+  });
+});
+
+/** Reserve an offline tracking-ID block for this user/device. */
+export const reserveIdBlock = asyncHandler(async (req, res) => {
+  const operatorId = resolveCreateOperatorId(req);
+  const allocation = await reserveTrackingIdBlock({
+    operatorId,
+    userId: req.user?._id || null,
+    deviceId: req.body.deviceId,
+    size: req.body.size ? Number(req.body.size) : 100,
+    actor: { actorType: "USER" },
+    req,
+  });
+  res.status(201).json({
+    allocationId: String(allocation._id),
+    operatorCode: allocation.operatorCode,
+    year: allocation.year,
+    deviceId: allocation.deviceId,
+    startSequence: allocation.startSequence,
+    endSequence: allocation.endSequence,
   });
 });
 

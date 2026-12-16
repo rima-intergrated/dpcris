@@ -1,8 +1,8 @@
 ﻿import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { requireRole, enforceTenantScope } from "../middleware/authorize.js";
+import { enforceTenantScope, requirePermission } from "../middleware/authorize.js";
 import { validate } from "../middleware/validate.js";
-import { USER_ROLES } from "../utils/constants.js";
+import { PERMISSIONS } from "../utils/constants.js";
 import {
   guardrailIdParam,
   listGuardrailsValidators,
@@ -19,14 +19,9 @@ import {
 const router = Router();
 router.use(requireAuth, enforceTenantScope);
 
-const readRoles = [USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN];
-const macraRoles = [USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER];
-
-router.get("/", requireRole(...readRoles), listGuardrailsValidators, validate, listGuardrailActions);
-router.get("/:id", requireRole(...readRoles), guardrailIdParam, validate, getGuardrailAction);
-router.post("/:id/override", requireRole(...macraRoles), overrideGuardrailValidators, validate, overrideGuardrail);
-router.post("/:id/resolve", requireRole(...macraRoles), resolveGuardrailValidators, validate, resolveGuardrail);
+router.get("/", requirePermission(PERMISSIONS.GUARDRAILS_READ), listGuardrailsValidators, validate, listGuardrailActions);
+router.get("/:id", requirePermission(PERMISSIONS.GUARDRAILS_READ), guardrailIdParam, validate, getGuardrailAction);
+router.post("/:id/override", requirePermission(PERMISSIONS.GUARDRAILS_OVERRIDE), overrideGuardrailValidators, validate, overrideGuardrail);
+router.post("/:id/resolve", requirePermission(PERMISSIONS.GUARDRAILS_OVERRIDE), resolveGuardrailValidators, validate, resolveGuardrail);
 
 export default router;
-
-

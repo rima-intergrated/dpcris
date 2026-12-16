@@ -63,6 +63,48 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/accept-invite:
+    post:
+      tags: [Auth]
+      summary: Set password from an invite link (activates PENDING account)
+      description: Single-use token from the invite link (`/set-password?type=invite&token=…`). Invite tokens are purpose-bound (cannot reset a password) and expire (INVITE_TTL_HOURS, default 72h).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetPasswordRequest' }
+      responses:
+        '200': { description: "Account ACTIVE; session tokens (or MFA challenge for MACRA roles)" }
+        '400': { description: "Link invalid or expired (ACCOUNT_LINK_INVALID)" }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      summary: Set a new password from a reset link
+      description: Single-use token from a reset link. Completing a reset bumps the user's token version, revoking all pre-reset sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetPasswordRequest' }
+      responses:
+        '200': { description: "Password updated; session tokens (or MFA challenge for MACRA roles)" }
+        '400': { description: "Link invalid or expired (ACCOUNT_LINK_INVALID)" }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      summary: Request a password reset link by email
+      description: Always returns the same generic message (no account enumeration). A link is dispatched only to the account's own email/phone. Outside production a `devLink` is returned for testers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '200': { description: Generic sent message }
   /auth/mfa/verify:
     post:
       tags: [Auth]
@@ -136,7 +178,7 @@ paths:
         '200': { description: Paginated users }
     post:
       tags: [Users]
-      summary: Create user (MACRA any role; operator admin only FIELD_AGENT/CONSUMER in-tenant)
+      summary: Create user (MACRA_ADMIN any role; MACRA_OFFICER never MACRA accounts; operator admin only FIELD_AGENT in own tenant). No password is set — response includes a single-use `inviteLink` for the admin to share; account stays PENDING until accepted.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
@@ -158,12 +200,93 @@ paths:
   /users/{id}/suspend:
     post:
       tags: [Users]
-      summary: Suspend user (audited)
+      summary: Suspend user (audited; takes effect immediately)
       security: [{ bearerAuth: [] }]
       parameters:
         - { in: path, name: id, required: true, schema: { type: string } }
       responses:
         '200': { description: Suspended }
+  /users/{id}/reactivate:
+    post:
+      tags: [Users]
+      summary: Reactivate a suspended user (audited)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Reactivated }
+  /users/{id}/resend-invite:
+    post:
+      tags: [Users]
+      summary: Re-issue an invite link for a PENDING user (supersedes previous link; audited)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "User + new inviteLink (shown once to the authorised admin)" }
+        '400': { description: User is not PENDING }
+  /users/{id}/reset-password-link:
+    post:
+      tags: [Users]
+      summary: Generate a password-reset link (admin-mediated sharing; audited)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: "User + resetLink (shown once to the authorised admin)" }
+  /operator-applications:
+    post:
+      tags: [Operator Applications]
+      summary: Submit a public operator application (creates no tenant or login)
+      description: Officers review applications; only an APPROVED application converted by MACRA_ADMIN (or direct POST /operators) provisions the tenant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperatorApplicationRequest' }
+      responses:
+        '201': { description: "Application received (reference APP-YYYY-NNNNNN)" }
+        '409': { description: Duplicate pending licence number }
+    get:
+      tags: [Operator Applications]
+      summary: List applications (MACRA_ADMIN/MACRA_OFFICER)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: query, name: status, schema: { $ref: '#/components/schemas/OperatorApplicationStatus' } }
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: limit, schema: { type: integer, default: 20 } }
+      responses:
+        '200': { description: Paginated applications }
+  /operator-applications/track:
+    get:
+      tags: [Operator Applications]
+      summary: Track an application by reference + contact email (public)
+      parameters:
+        - { in: query, name: reference, required: true, schema: { type: string } }
+        - { in: query, name: email, required: true, schema: { type: string, format: email } }
+      responses:
+        '200': { description: Minimal application status }
+        '404': { description: No match for that reference and email }
+  /operator-applications/{id}/status:
+    patch:
+      tags: [Operator Applications]
+      summary: Review decision (UNDER_REVIEW/APPROVED/REJECTED; reason required to reject)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated application }
+        '409': { description: Invalid transition }
+  /operator-applications/{id}/convert:
+    post:
+      tags: [Operator Applications]
+      summary: Convert an APPROVED application into an operator tenant + invited first admin (MACRA_ADMIN)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '201': { description: "Operator, PENDING operatorAdmin, inviteLink (shown once)" }
+        '409': { description: Not approved / already converted / duplicate code or licence }
   /operators:
     get:
       tags: [Operators]
@@ -310,6 +433,30 @@ paths:
         '201': { description: Created (or 200 when deduped) }
         '403': { description: License invalid / tenant violation }
         '422': { description: No effective tariff and none declared }
+  /parcels/id-blocks:
+    post:
+      tags: [Parcels]
+      summary: Reserve an offline tracking-ID sequence block for one device
+      description: |
+        Returns a contiguous sequence range (same counter as server-issued IDs).
+        The field app issues final tracking IDs from this range fully offline;
+        parcel creation validates that a client-supplied trackingId falls inside
+        a block reserved for the creating user (400 TRACKING_ID_NOT_ALLOCATED otherwise).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId]
+              properties:
+                deviceId: { type: string, description: Stable per-install device identifier }
+                size: { type: integer, minimum: 1, maximum: 500, default: 100 }
+                operatorId: { type: string, description: MACRA on-behalf creations only }
+      responses:
+        '201': { description: Allocation (operatorCode, year, startSequence, endSequence) }
+        '403': { description: Insufficient permission }
   /parcels/sync:
     post:
       tags: [Parcels]
@@ -974,12 +1121,19 @@ components:
     ServiceType:
       type: string
       enum: [STANDARD, EXPRESS, SAME_DAY, OVERNIGHT, ECONOMY]
+    SetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string, description: "Raw single-use token from the invite/reset link (only its SHA-256 hash is stored server-side)." }
+        password: { type: string, format: password, minLength: 8 }
     LoginRequest:
       type: object
       required: [email, password]
       properties:
         email: { type: string, format: email }
         password: { type: string, format: password }
+        audience: { type: string, enum: [web, field, consumer], description: "Login surface; validated against the account role (403 AUDIENCE_MISMATCH). Omit to use the role default." }
     RegisterRequest:
       type: object
       required: [fullName, email, password]
@@ -1003,20 +1157,40 @@ components:
         _id: { type: string }
         email: { type: string }
         fullName: { type: string }
+        staffCode: { type: string }
         role: { $ref: '#/components/schemas/UserRole' }
         operatorId: { type: string, nullable: true }
         status: { type: string }
     CreateUserRequest:
       type: object
-      required: [fullName, email, password, role]
+      required: [fullName, email, role]
       properties:
         fullName: { type: string }
+        staffCode: { type: string }
         email: { type: string, format: email }
         phone: { type: string }
-        password: { type: string, minLength: 8 }
         role: { $ref: '#/components/schemas/UserRole' }
         operatorId: { type: string }
         mfaEnabled: { type: boolean }
+    OperatorApplicationStatus:
+      type: string
+      enum: [SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, CONVERTED]
+    OperatorApplicationRequest:
+      type: object
+      required: [name, contactName, contactEmail, contactPhone, declarationAccepted]
+      properties:
+        name: { type: string }
+        tradingName: { type: string }
+        proposedCode: { type: string, description: "2-10 letters/digits; confirmed by MACRA at conversion." }
+        licenseNumber: { type: string, description: "Existing/applied-for licence number, if any." }
+        contactName: { type: string }
+        contactEmail: { type: string, format: email }
+        contactPhone: { type: string }
+        district: { type: string }
+        address: { type: string }
+        licensingReference: { type: string }
+        notes: { type: string }
+        declarationAccepted: { type: boolean, description: "Must be true." }
     CreateOperatorRequest:
       type: object
       required: [code, name, licenseNumber]
@@ -1056,6 +1230,8 @@ components:
         notificationConsent: { type: boolean }
         consentSource: { type: string, example: FIELD_APP }
         idempotencyKey: { type: string }
+        trackingId: { type: string, description: "Optional offline-issued ID (MW-<OPERATOR>-<YEAR>-<SEQ>-<CHECK>) from a block reserved via POST /parcels/id-blocks; omit for server assignment." }
+        deviceId: { type: string, description: "Issuing device identifier (offline issuance provenance)." }
     ParcelEventRequest:
       type: object
       required: [eventType]

@@ -1,14 +1,15 @@
 ﻿import { Router } from "express";
 import { body } from "express-validator";
 import { requireAuth } from "../middleware/auth.js";
-import { requireRole, enforceTenantScope } from "../middleware/authorize.js";
+import { enforceTenantScope, requirePermission } from "../middleware/authorize.js";
 import { validate } from "../middleware/validate.js";
-import { USER_ROLES } from "../utils/constants.js";
+import { PERMISSIONS } from "../utils/constants.js";
 import {
   createParcelValidators,
   listParcelValidators,
   parcelEventValidators,
   parcelTrackingValidators,
+  reserveIdBlockValidators,
 } from "../validators/parcel.validators.js";
 import {
   appendEvent,
@@ -17,6 +18,7 @@ import {
   listParcelEvents,
   listParcels,
   reevaluateSla,
+  reserveIdBlock,
   syncParcels,
 } from "../controllers/parcel.controller.js";
 
@@ -24,16 +26,22 @@ const router = Router();
 
 router.use(requireAuth, enforceTenantScope);
 
-const readRoles = [USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN, USER_ROLES.FIELD_AGENT];
-const writeRoles = [USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN, USER_ROLES.FIELD_AGENT];
+router.get("/", requirePermission(PERMISSIONS.PARCELS_READ), listParcelValidators, validate, listParcels);
+router.post("/", requirePermission(PERMISSIONS.PARCELS_WRITE), createParcelValidators, validate, createParcel);
 
-router.get("/", requireRole(...readRoles), listParcelValidators, validate, listParcels);
-router.post("/", requireRole(...writeRoles), createParcelValidators, validate, createParcel);
+// Reserve a block of tracking-ID sequence numbers for offline issuance on one device.
+router.post(
+  "/id-blocks",
+  requirePermission(PERMISSIONS.PARCELS_RESERVE_IDS),
+  reserveIdBlockValidators,
+  validate,
+  reserveIdBlock
+);
 
 // Offline-first batch sync for the field-agent app.
 router.post(
   "/sync",
-  requireRole(...writeRoles),
+  requirePermission(PERMISSIONS.PARCELS_WRITE),
   [
     body("parcels").optional().isArray().withMessage("parcels must be an array"),
     body("events").optional().isArray().withMessage("events must be an array"),
@@ -42,11 +50,9 @@ router.post(
   syncParcels
 );
 
-router.get("/:trackingId", requireRole(...readRoles), parcelTrackingValidators, validate, getParcel);
-router.get("/:trackingId/events", requireRole(...readRoles), parcelTrackingValidators, validate, listParcelEvents);
-router.post("/:trackingId/events", requireRole(...writeRoles), parcelEventValidators, validate, appendEvent);
-router.post("/:trackingId/reevaluate-sla", requireRole(...readRoles), parcelTrackingValidators, validate, reevaluateSla);
+router.get("/:trackingId", requirePermission(PERMISSIONS.PARCELS_READ), parcelTrackingValidators, validate, getParcel);
+router.get("/:trackingId/events", requirePermission(PERMISSIONS.PARCELS_READ), parcelTrackingValidators, validate, listParcelEvents);
+router.post("/:trackingId/events", requirePermission(PERMISSIONS.PARCELS_WRITE), parcelEventValidators, validate, appendEvent);
+router.post("/:trackingId/reevaluate-sla", requirePermission(PERMISSIONS.PARCELS_READ), parcelTrackingValidators, validate, reevaluateSla);
 
 export default router;
-
-

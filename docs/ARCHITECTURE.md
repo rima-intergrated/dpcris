@@ -98,8 +98,10 @@ isolation properties tested in `test/integration/tenant-isolation.test.js`.
 
 ### Layer 1 — Capture (field-agent app)
 Secure operator-bound login; minimum-parcel-data form with explicit consent;
-instant QR (provisional while offline, official `qrPayload` after sync);
-QR/barcode scanning for lifecycle events. **Offline-first**: every capture and
+final tracking IDs issued offline from server-reserved sequence blocks
+(`POST /parcels/id-blocks`, see `TRACKING_ID_SPEC.md`), printed once as
+QR + Code 128 barcode + human-readable ID (provisional QR only before any
+block exists); QR/barcode scanning for lifecycle events. **Offline-first**: every capture and
 event is written first to an SQLite outbox (`sync_queue`) with a
 client-generated idempotency key, then drained by a sync engine
 (`POST /parcels/sync` batches) with exponential backoff (5s → 5min cap +
@@ -109,6 +111,11 @@ reconnect. Server dedupe by `(operatorId, scope, key)` makes retries safe.
 ### Layer 2 — Engine (core backend)
 - **Tenant isolation** — `enforceTenantScope` + `tenantFilter`/`tenantFilterFrom`
   force operator principals into their own `operatorId`; MACRA is global.
+- **Permissions & audiences** — routes guard with `requirePermission(...)`
+  (`ROLE_PERMISSIONS` in `constants.js`: role → permission bundle, tenant scope
+  applied orthogonally). Login issues tokens for one audience
+  (`web`/`field`/`consumer`, validated against role at login); the Users API
+  is web-audience only. Effective access = permission AND tenant scope.
 - **Compliance** — licence must be `VALID` and unexpired at capture
   (`resolveLicense`); the licence snapshot is stored on the parcel. Blocked
   captures return `403 LICENSE_INVALID` and raise a guardrail + audit entry.
@@ -126,6 +133,11 @@ reconnect. Server dedupe by `(operatorId, scope, key)` makes retries safe.
   `ARRIVED`/`COLLECTED` **only with consent**.
 
 ### Layer 3 — Bridge (integration)
+Public operator-application intake (`/api/v1/operator-applications`, rate-limited):
+companies apply without creating any tenant; MACRA officers review
+(`SUBMITTED → UNDER_REVIEW → APPROVED/REJECTED`), and only a `MACRA_ADMIN`
+converting an APPROVED application — or direct registration via
+`POST /operators` — provisions the tenant plus its first invited admin.
 Versioned REST ingestion (`/api/v1/ingest`) authenticated by hashed API keys
 (`x-api-key`, tenant-bound, shown once) or JWT: parcel push, event push,
 batch events (≤500, per-item results), and a **CSV bulk importer**
@@ -150,7 +162,9 @@ status/arrival/delay questions; it never invents parcel data.
 ### Layer 5 — Response (Command Centre)
 React dashboard: live KPI overview (15s polling; volume, SLA compliance,
 MWK revenue assurance, licence mix, open complaints/guardrails), operator
-compliance register, parcel register with immutable timelines, complaint
+compliance register, Users & Access (MACRA global; operator admins see only
+their own field agents under "My Team"), parcel register with immutable
+timelines and printable QR/barcode labels, complaint
 queue with evidence viewer/uploads and audited JSON evidence-pack export,
 tariff/SLA admin, audit browser, and the **explainable guardrail queue**:
 every automated action carries human-readable reasoning and rule inputs;
@@ -162,9 +176,11 @@ written to the same record and the immutable `AuditLog`.
 | Collection | Key fields / notes |
 |---|---|
 | `Operator` | tenant; `code`, `licenseNumber` (unique), `licenseStatus`, sync stamps |
-| `User` | RBAC role, `operatorId` (required for operator roles, null for MACRA), MFA fields (never selected by default), hashed `nationalIdHash` for consumers |
+| `OperatorApplication` | public application (`APP-YYYY-NNNNNN` reference, contact, proposed code/licence); `SUBMITTED/UNDER_REVIEW/APPROVED/REJECTED/CONVERTED` + `convertedOperatorId` — not a tenant until converted |
+| `User` | RBAC role, `operatorId` (required for operator roles, null for MACRA), optional `staffCode`, MFA fields (never selected by default), hashed `nationalIdHash` for consumers |
 | `ApiClient` | `keyHash` (SHA-256), prefix only exposed; revocable |
-| `Parcel` | trackingId + qrPayload (unique), licence snapshot, route/service/weight, tariff/fee/revenue (MWK), sender/receiver PII (minimized), consent block, SLA fields, `rating`, `anonymizedAt`; unique partial index on `(operatorId, idempotencyKey)` |
+| `Parcel` | trackingId (`MW-<OPERATOR>-<YEAR>-<SEQ>-<CHECK>`) + signed `qrPayload` (`DPCRIS1|…|HMAC`, unique), licence snapshot, route/service/weight, tariff/fee/revenue (MWK), sender/receiver PII (minimized), consent block, SLA fields, `rating`, `anonymizedAt`, offline provenance (`idAllocationId`, `captureDeviceId`); unique partial index on `(operatorId, idempotencyKey)` |
+| `SequenceAllocation` | reserved offline ID block (operator/user/device/year/range, `isRevoked` flag) |
 | `ParcelEvent` | **immutable** append-only lifecycle log, denormalized `operatorId`, idempotency unique per parcel |
 | `Tariff` | effective-dated (from/to), zones (`*` wildcard), `regulatoryFeePct/Mwk` |
 | `ServiceStandardRule` | `maxTransitHours`, `atRiskThresholdPct`, JSON `ruleConfig` |
@@ -191,6 +207,14 @@ written to the same record and the immutable `AuditLog`.
    via OTP-verified, parcel-scoped tokens.
 7. Dashboard aggregates are computed server-side per tenant — operator
    browsers never receive national raw data.
+8. Route access requires a permission (`ROLE_PERMISSIONS`) on top of tenant
+   scope; user administration additionally requires a `web`-audience token,
+   and operator admins may only create/manage `FIELD_AGENT` accounts in their
+   own tenant (MACRA officers may never manage MACRA accounts).
+9. Operator tenants are created only by `MACRA_ADMIN` — directly or by
+   converting an APPROVED public application; applications themselves confer
+   no tenant, login, or tracking-ID rights, and status tracking requires the
+   matching reference + contact email.
 
 ## 8. Key request flows
 

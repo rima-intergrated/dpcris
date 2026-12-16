@@ -1,9 +1,9 @@
 ﻿import { Router } from "express";
 import { param } from "express-validator";
 import { requireAuth } from "../middleware/auth.js";
-import { requireRole, enforceTenantScope } from "../middleware/authorize.js";
+import { enforceTenantScope, requirePermission } from "../middleware/authorize.js";
 import { validate } from "../middleware/validate.js";
-import { USER_ROLES } from "../utils/constants.js";
+import { PERMISSIONS } from "../utils/constants.js";
 import {
   createApiClientValidators,
   createOperatorValidators,
@@ -30,18 +30,18 @@ router.use(requireAuth, enforceTenantScope);
 // Licensing sync must be declared before /:id so "license-sync" is not parsed as an id.
 router.post(
   "/license-sync",
-  requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER),
+  requirePermission(PERMISSIONS.OPERATORS_LICENSE_SYNC),
   licenseSyncValidators,
   validate,
   triggerLicenseSync
 );
 
-router.get("/", requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN, USER_ROLES.FIELD_AGENT), listOperators);
-router.post("/", requireRole(USER_ROLES.MACRA_ADMIN), createOperatorValidators, validate, createOperator);
+router.get("/", requirePermission(PERMISSIONS.OPERATORS_READ), listOperators);
+router.post("/", requirePermission(PERMISSIONS.OPERATORS_CREATE), createOperatorValidators, validate, createOperator);
 router.get("/:id", operatorIdParam, validate, getOperator);
 router.patch(
   "/:id",
-  requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN),
+  requirePermission(PERMISSIONS.OPERATORS_UPDATE),
   updateOperatorValidators,
   validate,
   updateOperator
@@ -51,26 +51,24 @@ router.get("/:id/license-sync-history", operatorIdParam, validate, listLicenseSy
 
 router.post(
   "/:id/api-clients",
-  requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN),
+  requirePermission(PERMISSIONS.OPERATORS_API_KEY_MANAGE),
   createApiClientValidators,
   validate,
   createApiClient
 );
 router.get(
   "/:id/api-clients",
-  requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN),
+  requirePermission(PERMISSIONS.OPERATORS_API_KEY_MANAGE),
   operatorIdParam,
   validate,
   listApiClients
 );
 router.delete(
   "/:id/api-clients/:clientId",
-  requireRole(USER_ROLES.MACRA_ADMIN, USER_ROLES.MACRA_OFFICER, USER_ROLES.OPERATOR_ADMIN),
+  requirePermission(PERMISSIONS.OPERATORS_API_KEY_MANAGE),
   [param("id").isMongoId().withMessage("Invalid operator id"), param("clientId").isMongoId().withMessage("Invalid client id")],
   validate,
   revokeApiClient
 );
 
 export default router;
-
-

@@ -66,6 +66,9 @@ const parcelSchema = new mongoose.Schema(
     // Capture metadata
     source: { type: String, enum: INGEST_SOURCE_VALUES, default: "FIELD_APP" },
     createdById: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    // Offline issuance provenance (server-side attribution only; never printed on labels)
+    idAllocationId: { type: mongoose.Schema.Types.ObjectId, ref: "SequenceAllocation", default: null, index: true },
+    captureDeviceId: { type: String, trim: true },
     idempotencyKey: { type: String, trim: true }, // scoped unique with operator
     anonymizedAt: { type: Date },
   },

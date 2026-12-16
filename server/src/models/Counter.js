@@ -18,3 +18,20 @@ export async function nextSequence(name, { session } = {}) {
   );
   return doc.sequenceNumber;
 }
+
+/**
+ * Atomically reserve a contiguous block of `size` sequence numbers.
+ * Returns the inclusive range so offline devices can issue final tracking
+ * IDs from their block without colliding with any other issuer.
+ */
+export async function nextSequenceBlock(name, size, { session } = {}) {
+  const doc = await Counter.findByIdAndUpdate(
+    name,
+    { $inc: { sequenceNumber: size } },
+    { new: true, upsert: true, session }
+  );
+  return {
+    startSequence: doc.sequenceNumber - size + 1,
+    endSequence: doc.sequenceNumber,
+  };
+}

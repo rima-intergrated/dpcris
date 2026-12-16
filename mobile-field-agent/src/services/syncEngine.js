@@ -1,6 +1,14 @@
-import { api } from "./api";
-import { deleteQueued, enqueue, listPending, recordFailure } from "../db/database";
-import { createIdempotencyKey } from "../utils/backoff";
+import { api, getOrCreateDeviceId } from "./api";
+import {
+  consumeBlockSequence,
+  deleteQueued,
+  enqueue,
+  getIdBlockStatus,
+  listPending,
+  recordFailure,
+  saveIdBlock,
+} from "../db/database";
+import { createIdempotencyKey, generateTrackingIdFromSequence } from "../utils/backoff";
 
 /**
  * Background sync engine (Layer 1 offline-first):
@@ -9,6 +17,44 @@ import { createIdempotencyKey } from "../utils/backoff";
  * - Per-item failures get exponential backoff (next_retry_at in SQLite);
  *   network failures reschedule the whole batch the same way.
  */
+const ID_BLOCK_SIZE = 100;
+const ID_BLOCK_LOW_WATER = 10;
+
+/**
+ * Ensure this device holds a tracking-ID block with at least
+ * `minimumRemaining` numbers left. Online: reserves a fresh block from the
+ * server. Offline: silently keeps whatever block is already on the device.
+ */
+export async function ensureIdBlock(minimumRemaining = ID_BLOCK_LOW_WATER) {
+  const status = await getIdBlockStatus().catch(() => null);
+  if (status && status.remaining >= minimumRemaining) return status;
+  try {
+    const deviceId = await getOrCreateDeviceId();
+    const allocation = await api.post("/parcels/id-blocks", { deviceId, size: ID_BLOCK_SIZE });
+    await saveIdBlock(allocation);
+    return getIdBlockStatus();
+  } catch {
+    return status; // offline (or server error): keep issuing from the existing block
+  }
+}
+
+/**
+ * Issue the next final tracking ID from the local reserved block.
+ * Works fully offline once a block exists; returns null only when no block
+ * has ever been reserved (first-ever sign-in with no connectivity).
+ */
+export async function issueNextTrackingId() {
+  await ensureIdBlock().catch(() => {});
+  const consumed = await consumeBlockSequence().catch(() => null);
+  if (!consumed) return null;
+  return {
+    trackingId: generateTrackingIdFromSequence(consumed.operatorCode, consumed.year, consumed.sequenceNumber),
+    allocationId: consumed.allocationId,
+    deviceId: consumed.deviceId,
+    remaining: consumed.remaining,
+  };
+}
+
 export async function enqueueParcel(data) {
   const idempotencyKey = data.idempotencyKey || createIdempotencyKey();
   await enqueue({ type: "parcel.create", payload: data, idempotencyKey });
@@ -64,5 +110,7 @@ export async function syncPending() {
       failed += 1;
     }
   }
+  // Top up the offline ID block while we know we are online.
+  await ensureIdBlock().catch(() => {});
   return { synced, failed, createdTrackingIds };
 }

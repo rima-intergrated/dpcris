@@ -53,6 +53,9 @@ export const getOperator = asyncHandler(async (req, res) => {
 
 export const createOperator = asyncHandler(async (req, res) => {
   const body = { ...req.body, code: String(req.body.code).toUpperCase() };
+  if (body.licenseStatus === "VALID" && !body.licenseExpiresAt) {
+    throw new ApiError(400, "licenseExpiresAt is required when licenseStatus is VALID");
+  }
   const existing = await Operator.findOne({
     $or: [{ code: body.code }, { licenseNumber: body.licenseNumber }],
   });

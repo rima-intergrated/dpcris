@@ -1,8 +1,14 @@
 ﻿import { Parcel } from "../models/Parcel.js";
 import { ParcelEvent } from "../models/ParcelEvent.js";
 import { Operator } from "../models/Operator.js";
-import { nextSequence } from "../models/Counter.js";
-import { generateQrPayload, generateTrackingId } from "../utils/helpers.js";
+import { SequenceAllocation } from "../models/SequenceAllocation.js";
+import { nextSequence, nextSequenceBlock } from "../models/Counter.js";
+import {
+  generateQrPayload,
+  generateTrackingId,
+  hasValidTrackingCheckChar,
+  parseTrackingIdParts,
+} from "../utils/helpers.js";
 import { ApiError } from "../utils/ApiError.js";
 import { AUDIT_ACTIONS, PARCEL_STATUS } from "../utils/constants.js";
 import { appendParcelEvent } from "./parcelEvent.service.js";
@@ -59,6 +65,72 @@ async function resolveOperator(operatorId) {
   const operator = await Operator.findById(operatorId);
   if (!operator) throw new ApiError(404, "Operator not found");
   return operator;
+}
+
+/**
+ * Reserve a contiguous block of tracking-ID sequence numbers for one
+ * user/device so the field app can issue final IDs offline. Blocks come
+ * from the same counter as server-issued IDs, so ranges never overlap.
+ */
+export async function reserveTrackingIdBlock({ operatorId, userId = null, deviceId, size = 100, actor = {}, req = null }) {
+  const operator = await resolveOperator(operatorId);
+  const year = new Date().getFullYear();
+  const { startSequence, endSequence } = await nextSequenceBlock(`parcel:${operator.code}`, size);
+  const allocation = await SequenceAllocation.create({
+    operatorId: operator._id,
+    operatorCode: operator.code,
+    year,
+    userId: userId || null,
+    deviceId,
+    startSequence,
+    endSequence,
+  });
+  await recordAudit({
+    req,
+    actorType: actor.actorType || "USER",
+    actorUserId: userId,
+    operatorId: operator._id,
+    action: AUDIT_ACTIONS.ID_BLOCK_RESERVED,
+    entityType: "SequenceAllocation",
+    entityId: String(allocation._id),
+    summary: `Reserved tracking ID block ${startSequence}-${endSequence} (${operator.code}, ${year}) for device ${deviceId}`,
+    after: { startSequence, endSequence, year, deviceId },
+  });
+  return allocation;
+}
+
+/**
+ * Validate a client-issued (offline block) tracking ID. Returns the
+ * canonical ID + allocation, or null when the client supplied none
+ * (server then allocates from the central sequence).
+ */
+async function resolveAllocatedTrackingId({ requestedTrackingId, operator, actor }) {
+  if (!requestedTrackingId) return null;
+  const parts = parseTrackingIdParts(requestedTrackingId);
+  if (!parts || parts.operatorCode !== operator.code) {
+    const err = new ApiError(400, "trackingId operator segment does not match the parcel operator");
+    err.code = "INVALID_TRACKING_ID";
+    throw err;
+  }
+  if (!hasValidTrackingCheckChar(parts.trackingId)) {
+    const err = new ApiError(400, "trackingId check character is invalid");
+    err.code = "INVALID_TRACKING_ID";
+    throw err;
+  }
+  const allocation = await SequenceAllocation.findOne({
+    operatorId: operator._id,
+    isRevoked: { $ne: true },
+    year: parts.year,
+    startSequence: { $lte: parts.sequenceNumber },
+    endSequence: { $gte: parts.sequenceNumber },
+    ...(actor.userId ? { userId: actor.userId } : {}),
+  }).sort({ startSequence: -1 });
+  if (!allocation) {
+    const err = new ApiError(400, "trackingId is not inside a sequence block reserved for this user/device");
+    err.code = "TRACKING_ID_NOT_ALLOCATED";
+    throw err;
+  }
+  return { trackingId: parts.trackingId, idAllocationId: allocation._id };
 }
 
 /**
@@ -144,6 +216,15 @@ export async function createParcelRecord({
     throw err;
   }
 
+  // Offline-issued IDs (field app only) must fall inside a block reserved for
+  // this user. Other sources (API/CSV ingest) keep server-assigned IDs and any
+  // client-supplied trackingId reference is ignored, preserving their contracts.
+  const allocatedTrackingId = await resolveAllocatedTrackingId({
+    requestedTrackingId: source === "FIELD_APP" ? data.trackingId : undefined,
+    operator,
+    actor,
+  });
+
   // Tariff engine: authoritative MWK pricing.
   const tariffResolution = await resolveTariff({
     operatorId: operator._id,
@@ -190,8 +271,15 @@ export async function createParcelRecord({
   }
 
   const revenueBalanceMwk = Math.round((appliedTariffMwk - regulatoryFeeMwk) * 100) / 100;
-  const sequenceNumber = await nextSequence(`parcel:${operator.code}`);
-  const trackingId = generateTrackingId({ operatorCode: operator.code, sequenceNumber });
+  let trackingId;
+  let idAllocationId = null;
+  if (allocatedTrackingId) {
+    trackingId = allocatedTrackingId.trackingId;
+    idAllocationId = allocatedTrackingId.idAllocationId;
+  } else {
+    const sequenceNumber = await nextSequence(`parcel:${operator.code}`);
+    trackingId = generateTrackingId({ operatorCode: operator.code, sequenceNumber });
+  }
   const now = new Date();
 
   // SLA budget (resolved before insert so expectedDeliveryAt is stored correctly).
@@ -224,7 +312,8 @@ export async function createParcelRecord({
 
   const parcel = await Parcel.create({
     trackingId,
-    qrPayload: data.qrPayload || generateQrPayload(trackingId),
+    // QR payload is always server-signed; client-supplied payloads are ignored.
+    qrPayload: generateQrPayload(trackingId),
     operatorId: operator._id,
     operatorLicenseStatusSnapshot: resolveLicense(operator).effectiveStatus,
     operatorLicenseNumberSnapshot: operator.licenseNumber,
@@ -258,6 +347,8 @@ export async function createParcelRecord({
     expectedDeliveryAt: expectedDeliveryAt || undefined,
     source,
     createdById: actor.userId || null,
+    idAllocationId,
+    captureDeviceId: data.deviceId || undefined,
     idempotencyKey: idempotencyKey || undefined,
   });
 
@@ -385,7 +476,11 @@ export async function appendParcelStatusEvent({
  * preventing tracking-ID enumeration across operators.
  */
 export async function getParcelByTrackingIdForTenant(trackingId, tenant) {
-  const filter = { trackingId: String(trackingId).trim(), ...tenantFilterFrom(tenant) };
+  const normalized = String(trackingId).trim().toUpperCase();
+  const candidates = [normalized];
+  const parts = parseTrackingIdParts(normalized);
+  if (parts?.checkChar) candidates.push(parts.core); // legacy IDs stored without check segment
+  const filter = { trackingId: { $in: candidates }, ...tenantFilterFrom(tenant) };
   const parcel = await Parcel.findOne(filter);
   if (!parcel) throw new ApiError(404, "Parcel not found");
   return parcel;

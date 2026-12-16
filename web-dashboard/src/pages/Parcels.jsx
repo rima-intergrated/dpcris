@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, RefreshCw, Timer } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Printer, RefreshCw, Timer } from "lucide-react";
+
+// Label rendering (QR/barcode encoders) loads only when a label is opened.
+const ParcelLabel = lazy(() => import("../components/ParcelLabel"));
 import { api, apiErrorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { cx, dateTime, mwk, num, prettyEnum } from "../utils/format";
@@ -31,6 +34,7 @@ export default function Parcels() {
   const [error, setError] = useState("");
   const [filters, setFilters] = useState({ status: "", slaStatus: "", operatorId: "", search: "" });
   const [selected, setSelected] = useState(null);
+  const [labelOpen, setLabelOpen] = useState(false);
   const [events, setEvents] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [reevaluating, setReevaluating] = useState(false);
@@ -54,7 +58,11 @@ export default function Parcels() {
         if (filters.status) params.status = filters.status;
         if (filters.slaStatus) params.slaStatus = filters.slaStatus;
         if (filters.operatorId) params.operatorId = filters.operatorId;
-        if (filters.search.trim()) params.search = filters.search.trim();
+        if (filters.search.trim()) {
+          // Accept typed IDs, pasted signed-QR payloads, tracking URLs and USB-scanner input.
+          const extracted = filters.search.trim().toUpperCase().match(/MW-[A-Z0-9]+-\d{4}-\d+(?:-[0-9A-Z])?/);
+          params.search = extracted ? extracted[0] : filters.search.trim();
+        }
         const data = await api.get("/parcels", params);
         setItems(data.data || []);
         setPagination(data.pagination);
@@ -120,12 +128,12 @@ export default function Parcels() {
 
       <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 parcelRow-4")}>
         <div className="min-w-44 flex-1">
-          <Field label="Search tracking ID or phone">
+          <Field label="Search tracking ID, scan QR, or phone">
             <input
               className={inputCls}
               value={filters.search}
               onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, search: e.target.value }))}
-              placeholder="MW-MPS-2026-â€¦"
+              placeholder="MW-MPS-2026-000001-X or scan..."
               onKeyDown={(e) => e.key === "Enter" && load(1)}
             />
           </Field>
@@ -233,6 +241,9 @@ export default function Parcels() {
           selected ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-gray-600">Expected delivery: {dateTime(selected.expectedDeliveryAt)}</span>
+              <button onClick={() => setLabelOpen(true)} className={btnGhost}>
+                <Printer size={16} /> Print label
+              </button>
               <button onClick={reevaluate} disabled={reevaluating} className={btnGhost}>
                 <Timer size={16} /> {reevaluating ? "Re-evaluatingâ€¦" : "Re-evaluate SLA"}
               </button>
@@ -308,6 +319,23 @@ export default function Parcels() {
               </div>
             </div>
           )
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={labelOpen && Boolean(selected)}
+        onClose={() => setLabelOpen(false)}
+        title="Parcel label"
+        footer={
+          <button onClick={() => window.print()} className={btnGhost}>
+            <Printer size={16} /> Print label
+          </button>
+        }
+      >
+        {selected ? (
+          <Suspense fallback={<Spinner label="Preparing label…" />}>
+            <ParcelLabel parcel={selected} />
+          </Suspense>
         ) : null}
       </Modal>
     </>

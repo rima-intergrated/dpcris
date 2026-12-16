@@ -1,6 +1,6 @@
 import "dotenv/config";
 
-const requiredInProd = ["MONGO_URI", "JWT_SECRET"];
+const requiredInProd = ["MONGO_URI", "JWT_SECRET", "QR_SIGNING_SECRET"];
 
 function requireEnv(name, fallback = undefined) {
   const value = process.env[name] ?? fallback;
@@ -18,9 +18,16 @@ export const env = {
   port: Number(requireEnv("PORT", "4000")),
   mongoUri: requireEnv("MONGO_URI", "mongodb://localhost:27017/dpcris"),
   jwtSecret: requireEnv("JWT_SECRET", "dev-only-change-me"),
+  // HMAC key for signed QR payloads. Falls back to JWT_SECRET outside production
+  // (in production QR_SIGNING_SECRET is required - see requiredInProd).
+  qrSigningSecret: requireEnv("QR_SIGNING_SECRET", undefined) || requireEnv("JWT_SECRET", "dev-only-change-me"),
   jwtExpiresIn: requireEnv("JWT_EXPIRES_IN", "1h"),
   jwtRefreshExpiresIn: requireEnv("JWT_REFRESH_EXPIRES_IN", "7d"),
   corsOrigin: requireEnv("CORS_ORIGIN", "http://localhost:5173"),
+  // Public web-dashboard origin used in invite/password-reset links.
+  webBaseUrl: (requireEnv("WEB_BASE_URL", "http://localhost:5173") || "http://localhost:5173").replace(/\/+$/, ""),
+  inviteTtlHours: Number(requireEnv("INVITE_TTL_HOURS", "72")),
+  passwordResetTtlMinutes: Number(requireEnv("PASSWORD_RESET_TTL_MINUTES", "60")),
   apiBaseUrl: requireEnv("API_BASE_URL", "http://localhost:4000"),
   mfaCodeTtlMinutes: Number(requireEnv("MFA_CODE_TTL_MINUTES", "10")),
   piiRetentionDays: Number(requireEnv("PII_RETENTION_DAYS", "365")),

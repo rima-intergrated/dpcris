@@ -71,8 +71,15 @@ All routes are versioned under `/api/v1` (OpenAPI at `/api/docs`, 32 paths).
 - **Auth/RBAC** (`routes/auth.routes.js`, `services/auth.service.js`): bcrypt login, JWT access+refresh,
   consumer self-register, simulated MFA step-up for `MACRA_ADMIN`/`MACRA_OFFICER`
   (`POST /auth/login` → `POST /auth/mfa/verify`; in non-production the code is returned as `devCode`).
-  Roles: `MACRA_ADMIN`, `MACRA_OFFICER`, `OPERATOR_ADMIN`, `FIELD_AGENT`, `CONSUMER`.
-  User management at `GET/POST/PATCH /users` (+ `POST /users/:id/suspend`) with tenant rules.
+  Roles: `MACRA_ADMIN`, `MACRA_OFFICER`, `OPERATOR_ADMIN`, `FIELD_AGENT`, `CONSUMER`,
+  bundled into permissions (`ROLE_PERMISSIONS`, enforced via `requirePermission`)
+  and bound to one login audience (`web`/`field`/`consumer`).
+  User management at `GET/POST/PATCH /users` (+ suspend/reactivate, resend-invite,
+  reset-password-link) with tenant rules:
+  operator admins manage only their own field agents; officers never MACRA accounts.
+  No admin-set passwords: accounts start `PENDING` and activate via single-use
+  invite links (72h); password resets use single-use links (60m, session-revoking)
+  via `/auth/forgot-password`, `/auth/accept-invite`, `/auth/reset-password`.
 - **Multi-tenant isolation** (`middleware/authorize.js`): `enforceTenantScope` forces operator
   principals to their own `operatorId`; MACRA is global (optional `?operatorId=` narrowing).
   Cross-tenant parcel reads return **404** (existence hidden); writes return **403**.
@@ -111,7 +118,11 @@ live KPI overview (volume, SLA compliance, MWK revenue assurance, licence mix; 1
 operator compliance register, parcel register with immutable lifecycle timelines,
 explainable AI guardrail queue with **Human Override** (reason required), complaint queue with
 evidence viewer/uploads and audited JSON evidence-pack export, tariff & service-standard admin,
-and the immutable audit-log browser. API support added this phase:
+and the immutable audit-log browser. User administration lives here too:
+"Users & Access" for MACRA (global) and a tenant-locked "My Team" view for
+operator admins (field agents only) — permission-based RBAC
+(`ROLE_PERMISSIONS`) with audience-bound tokens (`web`/`field`/`consumer`),
+plus printable parcel labels (signed QR + Code 128 barcode). API support added this phase:
 `GET /api/v1/dashboard/summary`, `GET/POST /api/v1/guardrails/actions(+override/resolve)`,
 and full complaint endpoints (`/complaints`, messages, evidence upload/download, evidence-pack).
 Seed data now includes multiple complaints with evidence files, messages and sample guardrails
@@ -121,8 +132,9 @@ Run: `npm run dev:web` → http://localhost:5173 (login `officer@macra.mw` / `Pa
 
 ## Phase 4 (Layers 1 & 4): mobile apps, verified tracking & chatbot
 - **Field Agent app** (`mobile-field-agent/`, Expo SDK 51): operator-bound login (secure storage),
-  minimum-parcel-data capture form with explicit consent, instant QR (provisional offline → official
-  after sync), expo-camera QR/barcode scanning for status events, and a **SQLite offline outbox +
+  minimum-parcel-data capture form with explicit consent, final tracking IDs issued offline from
+  server-reserved sequence blocks (printed once as QR + Code 128 barcode; see
+  `docs/TRACKING_ID_SPEC.md`), expo-camera QR/barcode scanning for status events, and a **SQLite offline outbox +
   sync engine** (idempotency keys, batch `POST /parcels/sync`, exponential backoff with jitter/cap,
   NetInfo auto-sync on reconnect, queue tab with attempts/next-retry). See `mobile-field-agent/README.md`.
 - **Consumer app** (`mobile-consumer/`, Expo SDK 51): account register/login, OTP-verified parcel
