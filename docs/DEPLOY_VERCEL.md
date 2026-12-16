@@ -67,6 +67,16 @@ The classic local flow (`npm run dev` with Docker Mongo) is unchanged.
   as production. For isolated previews, create separate Preview-scoped env
   vars pointing at a staging API/Atlas database.
 
+## Lockfile caveat (Windows → Linux builds)
+
+Regenerating a lockfile on Windows with npm can drop other platforms'
+optional native packages (`@rollup/rollup-linux-x64-gnu`, `@esbuild/linux-x64`,
+`lightningcss-linux-*`), which then fails the Linux Vercel build with
+`Cannot find module @rollup/rollup-linux-x64-gnu` despite a locally passing
+build. After any lockfile regeneration, confirm those entries exist in the
+root `package-lock.json` (or regenerate on Linux/CI), and run a clean-room
+`npm ci` before pushing.
+
 ## Mobile apps
 
 Native field/consumer apps are not Vercel services in this configuration —
