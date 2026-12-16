@@ -8,7 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --test test/backoff.test.mjs"
+    "test": "node --test test/backoff.test.mjs",
+    "eas-build-post-install": "node scripts/vendor-sqlite.js"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.2.3",
