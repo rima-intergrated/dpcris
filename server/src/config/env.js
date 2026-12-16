@@ -25,7 +25,14 @@ export const env = {
   jwtRefreshExpiresIn: requireEnv("JWT_REFRESH_EXPIRES_IN", "7d"),
   corsOrigin: requireEnv("CORS_ORIGIN", "http://localhost:5173"),
   // Public web-dashboard origin used in invite/password-reset links.
-  webBaseUrl: (requireEnv("WEB_BASE_URL", "http://localhost:5173") || "http://localhost:5173").replace(/\/+$/, ""),
+  // On Vercel, falls back to this deployment's own URL (VERCEL_URL, injected
+  // by Vercel) so preview deployments generate working preview links;
+  // set WEB_BASE_URL explicitly for a stable production/custom domain.
+  webBaseUrl: (
+    requireEnv("WEB_BASE_URL", undefined) ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ||
+    "http://localhost:5173"
+  ).replace(/\/+$/, ""),
   inviteTtlHours: Number(requireEnv("INVITE_TTL_HOURS", "72")),
   passwordResetTtlMinutes: Number(requireEnv("PASSWORD_RESET_TTL_MINUTES", "60")),
   apiBaseUrl: requireEnv("API_BASE_URL", "http://localhost:4000"),
@@ -34,7 +41,9 @@ export const env = {
   notificationMode: requireEnv("NOTIFICATION_MODE", "mock"),
   aiMode: requireEnv("AI_MODE", "mock"),
   aiGuardrailsEnabled: requireEnv("AI_GUARDRAILS_ENABLED", "true") === "true",
-  uploadDir: requireEnv("UPLOAD_DIR", "./uploads"),
+  // On Vercel the project filesystem is read-only except /tmp (and ephemeral,
+  // so complaint evidence still needs object storage in production).
+  uploadDir: requireEnv("UPLOAD_DIR", process.env.VERCEL ? "/tmp/dpcris-uploads" : "./uploads"),
   maxUploadMb: Number(requireEnv("MAX_UPLOAD_MB", "10")),
   licensingSyncMode: requireEnv("LICENSING_SYNC_MODE", "mock"),
   rateLimitWindowMs: Number(requireEnv("RATE_LIMIT_WINDOW_MS", "900000")),

@@ -4,6 +4,7 @@ import cors from "cors";
 import morgan from "morgan";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import swaggerUi from "swagger-ui-express";
 import YAML from "yaml";
 import { env } from "./config/env.js";
@@ -93,7 +94,9 @@ const swaggerCustomCss = `
   .swagger-ui .response .response-col_status { color: #212121; }
 `;
 try {
-  const specPath = path.resolve("src/docs/openapi.yaml");
+  // Resolve relative to this module (not process.cwd) so it works both from
+  // server/ locally and inside the Vercel function bundle.
+  const specPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "docs", "openapi.yaml");
   if (fs.existsSync(specPath)) {
     const spec = YAML.parse(fs.readFileSync(specPath, "utf8"));
     app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(spec, { customCss: swaggerCustomCss }));
