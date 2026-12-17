@@ -14,7 +14,10 @@
     },
     "web-dashboard": {
       "root": "web-dashboard",
-      "framework": "vite"
+      "framework": "vite",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
     }
   },
   "rewrites": [
