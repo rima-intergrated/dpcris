@@ -9,12 +9,12 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://REPLACE_WITH_YOUR_API_DOMAIN/api/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://dpcris-recx.vercel.app/api/v1"
       }
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://REPLACE_WITH_YOUR_API_DOMAIN/api/v1"
+        "EXPO_PUBLIC_API_BASE_URL": "https://dpcris-recx.vercel.app/api/v1"
       }
     }
   }

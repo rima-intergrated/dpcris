@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { API_BASE_URL } from "../config";
+import { createApiRequest } from "../utils/refreshRequest";
 
 const TOKEN_KEY = "dpcris_agent_token";
 const REFRESH_KEY = "dpcris_agent_refresh";
@@ -29,40 +30,38 @@ export async function clearSession() {
   await SecureStore.deleteItemAsync("dpcris_agent_user");
 }
 
-async function request(method, path, body) {
-  const token = await getToken();
-  let res;
-  try {
-    res = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch (err) {
-    const networkError = new Error("Network unavailable — request queued offline where applicable.");
-    networkError.code = "NETWORK_ERROR";
-    networkError.cause = err;
-    throw networkError;
-  }
-  const text = await res.text();
-  let data = {};
-  try {
-    data = text ? JSON.parse(text) : {};
-  } catch {
-    data = { raw: text };
-  }
-  if (!res.ok) {
-    const err = new Error(data?.error?.message || `Request failed (${res.status})`);
-    err.status = res.status;
-    err.code = data?.error?.code || null;
-    err.details = data?.error?.details;
-    throw err;
-  }
+async function getRefreshToken() {
+  return SecureStore.getItemAsync(REFRESH_KEY);
+}
+
+/**
+ * Exchange the stored refresh token for a fresh pair (single-flighted by
+ * createApiRequest). Returns null when there is no refresh token or the
+ * server rejects it — the caller then clears the session and surfaces the
+ * original 401. The offline SQLite queue is never touched here, so pending
+ * captures survive the required re-login.
+ */
+async function refreshSession() {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) return null;
+  const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  if (!data?.accessToken) return null;
+  await setSession(data);
   return data;
 }
+
+const request = createApiRequest({
+  baseUrl: API_BASE_URL,
+  getToken,
+  refreshSession,
+  onSessionExpired: () => clearSession(),
+});
 
 export const api = {
   get: (path) => request("GET", path),
