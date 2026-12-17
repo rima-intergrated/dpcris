@@ -24,10 +24,19 @@ if (!fs.existsSync(gradlePath)) {
 
 const content = fs.readFileSync(gradlePath, "utf8");
 const remoteSrc = 'src("https://www.sqlite.org/2024/sqlite-amalgamation-${SQLITE_VERSION}.zip")';
-const localSrc = 'src(new File(projectDir, "../../../sqlite-amalgamation-${SQLITE_VERSION}.zip"))';
+// NOTE: src() must receive a URI — passing a raw File fails on current
+// Gradle/download-plugin versions ("Download source must either be a URL,
+// a URI, ..."), which is what broke the 2026-12-17 EAS build. Hence .toURI().
+const localSrc = 'src(new File(projectDir, "../../../sqlite-amalgamation-${SQLITE_VERSION}.zip").toURI())';
+const legacyLocalSrc = 'src(new File(projectDir, "../../../sqlite-amalgamation-${SQLITE_VERSION}.zip"))';
 
 if (content.includes(localSrc)) {
   console.log("[vendor-sqlite] expo-sqlite download already redirected to vendored zip");
+  process.exit(0);
+}
+if (content.includes(legacyLocalSrc)) {
+  fs.writeFileSync(gradlePath, content.replace(legacyLocalSrc, localSrc));
+  console.log("[vendor-sqlite] migrated vendored-zip redirect to URI form");
   process.exit(0);
 }
 if (!content.includes(remoteSrc)) {
