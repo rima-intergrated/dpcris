@@ -1024,6 +1024,56 @@ paths:
                 language: { type: string, enum: [en, ny] }
       responses:
         '200': { description: Bot reply with language, intent, session and optional trackingToken/devOtp }
+  /channels/ussd:
+    post:
+      tags: [Chatbot]
+      summary: "USSD consumer channel (gateway form-encoded -> text/plain CON/END)"
+      description: |
+        Menu -> tracking ID -> parcel phone -> SMS OTP -> one-line status, over the same
+        OTP-gated chatbot. Gateway posts sessionId, phoneNumber, text (accumulated
+        inputs joined with *, e.g. "1*MW-MPS-2026-000001*+265…*123456") and serviceCode.
+        Responses are text/plain prefixed CON (continue) or END (terminate), max 182 chars.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                sessionId: { type: string }
+                phoneNumber: { type: string }
+                serviceCode: { type: string }
+                text: { type: string }
+      responses:
+        '200': { description: "USSD response body (CON…/END…)" }
+  /channels/whatsapp:
+    get:
+      tags: [Chatbot]
+      summary: "WhatsApp webhook verification handshake (Meta hub.*)"
+      parameters:
+        - { in: query, name: "hub.mode", required: true, schema: { type: string } }
+        - { in: query, name: "hub.verify_token", required: true, schema: { type: string } }
+        - { in: query, name: "hub.challenge", required: true, schema: { type: string } }
+      responses:
+        '200': { description: Challenge echoed when WHATSAPP_VERIFY_TOKEN matches }
+        '403': { description: Verification failed }
+        '503': { description: WhatsApp webhook not configured }
+    post:
+      tags: [Chatbot]
+      summary: "WhatsApp incoming messages -> OTP-gated tracking replies"
+      description: |
+        Meta Cloud API webhook. When WHATSAPP_APP_SECRET is set, the x-hub-signature-256
+        HMAC is verified. Conversational state (tracking ID -> phone -> OTP) is kept
+        server-side per sender for 30 minutes; the tracking token never leaves the server.
+        Without WHATSAPP_ACCESS_TOKEN/WHATSAPP_PHONE_NUMBER_ID replies go to the mock dispatcher.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: "{ status: received, processed, replies[] with stage + delivery mode }" }
+        '401': { description: Invalid webhook signature }
   /complaints/mine:
     get:
       tags: [Complaints]

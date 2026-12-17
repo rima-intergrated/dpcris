@@ -25,7 +25,7 @@ oversight. Personal data handling follows the Data Protection Act, 2024.
 flowchart LR
     subgraph clients["Clients"]
         FA[Field Agent app<br/>Expo · offline-first]
-        CA[Consumer app<br/>Expo · tracking/chat]
+        CA[Consumer PWA · USSD · WhatsApp<br/>tracking/chat]
         WD[Command Centre<br/>React/Vite]
         OS[Operator systems<br/>TMS / ERP via API key]
     end
@@ -69,7 +69,7 @@ job queues in production (see §11).
 | `server/` | Layer 2 & 3 API — Express ESM, Mongoose models, engines, OpenAPI |
 | `web-dashboard/` | Layer 5 MACRA Command Centre — React 18 + Vite + Tailwind + Recharts |
 | `mobile-field-agent/` | Layer 1 Expo app — offline capture, SQLite outbox, camera scanning |
-| `mobile-consumer/` | Layer 4 Expo app — verified tracking, chatbot, complaints |
+| `mobile-consumer/` | Layer 4 Expo app — verified tracking, chatbot, complaints (**legacy fallback**; default consumer surface is the PWA + channels, Phase 6) |
 | `docs/` | Architecture, security plan, operator onboarding, naming conventions |
 | `docker-compose.yml` | MongoDB 7 + Redis 7 for local development |
 | `.env.example` | Configuration template (no secrets) |
@@ -158,6 +158,21 @@ support categories, case messaging, photo/document evidence uploads
 English and basic Chichewa (“Moni”, “Phukusi langa lili kuti?”, “Kodi
 phukusi langa lafika?”) that walks tracking-ID → phone → OTP before answering
 status/arrival/delay questions; it never invents parcel data.
+
+Since Phase 6 the default Layer-4 surfaces are: (1) the **consumer PWA** inside
+`web-dashboard/` (`/consumer/track|assistant|complaints|account`, installable via
+`manifest.webmanifest` + `sw.js`, consumer-audience session kept in separate storage
+keys from the Command Centre session, BarcodeDetector camera scanning where
+supported) and (2) **USSD/WhatsApp adapters** (`POST /api/v1/channels/ussd`,
+`GET/POST /api/v1/channels/whatsapp` in `services/channel.service.js`) that translate
+gateway sessions onto the same chatbot: USSD derives state from the accumulated
+`*`-joined input history (≤182 chars/response), WhatsApp keeps per-sender state in a
+30-minute TTL in-process session store (tracking token server-side only; move to
+Redis in production) behind Meta's verification handshake + HMAC signature check.
+Unconfigured WhatsApp uses the mock dispatcher. The Expo consumer app remains as a
+legacy fallback pending pilot adoption measurement; the field-agent app is
+deliberately unchanged (PWA background-sync/IndexedDB eviction cannot guarantee its
+offline contract).
 
 ### Layer 5 — Response (Command Centre)
 React dashboard: live KPI overview (15s polling; volume, SLA compliance,

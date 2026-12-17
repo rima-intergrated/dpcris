@@ -14,6 +14,11 @@ import Complaints from "./pages/Complaints";
 import Tariffs from "./pages/Tariffs";
 import ServiceStandards from "./pages/ServiceStandards";
 import AuditLogs from "./pages/AuditLogs";
+import ConsumerLayout from "./consumer/ConsumerLayout";
+import TrackPage from "./consumer/TrackPage";
+import AssistantPage from "./consumer/AssistantPage";
+import ComplaintsPage from "./consumer/ComplaintsPage";
+import AccountPage from "./consumer/AccountPage";
 import { Spinner } from "./components/ui";
 
 const COMMAND_ROLES = ["MACRA_ADMIN", "MACRA_OFFICER", "OPERATOR_ADMIN"];
@@ -36,7 +41,7 @@ function RequireAuth({ children, roles = COMMAND_ROLES }) {
           <h1 className="text-lg font-bold text-gray-900">Access restricted</h1>
           <p className="mt-2 text-sm text-gray-700">
             The MACRA Command Centre is for MACRA officers and operator administrators. Your role ({user.role}) cannot
-            access this console — consumers and field agents use the mobile apps.
+            access this console — consumers use the consumer portal at /consumer/track, field agents use the field app.
           </p>
           <a href="/login" className="mt-4 inline-block text-sm font-semibold text-macra-redDark underline">
             Back to sign in
@@ -53,6 +58,13 @@ export default function App() {
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/consumer" element={<ConsumerLayout />}>
+          <Route index element={<Navigate to="track" replace />} />
+          <Route path="track" element={<TrackPage />} />
+          <Route path="assistant" element={<AssistantPage />} />
+          <Route path="complaints" element={<ComplaintsPage />} />
+          <Route path="account" element={<AccountPage />} />
+        </Route>
         <Route path="/set-password" element={<SetPassword />} />
         <Route path="/operator-application" element={<OperatorApplicationForm />} />
         <Route

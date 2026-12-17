@@ -11,6 +11,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Consumer portal (/consumer/*) is public + uses its own session storage;
+      // never validate (or expire-redirect) a Command Centre session from there.
+      if (window.location.pathname.startsWith("/consumer")) {
+        if (!cancelled) setLoading(false);
+        return;
+      }
       const token = localStorage.getItem("dpcris_access_token");
       if (!token) {
         setLoading(false);

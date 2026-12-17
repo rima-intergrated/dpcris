@@ -46,6 +46,14 @@ export const env = {
   uploadDir: requireEnv("UPLOAD_DIR", process.env.VERCEL ? "/tmp/dpcris-uploads" : "./uploads"),
   maxUploadMb: Number(requireEnv("MAX_UPLOAD_MB", "10")),
   licensingSyncMode: requireEnv("LICENSING_SYNC_MODE", "mock"),
+  // Consumer channels (USSD gateway + WhatsApp Cloud API). Empty = adapters
+  // run in mock mode: USSD still works against any gateway, WhatsApp replies
+  // are logged instead of sent, and webhook verification is unavailable.
+  whatsappVerifyToken: requireEnv("WHATSAPP_VERIFY_TOKEN", undefined),
+  whatsappAppSecret: requireEnv("WHATSAPP_APP_SECRET", undefined),
+  whatsappAccessToken: requireEnv("WHATSAPP_ACCESS_TOKEN", undefined),
+  whatsappPhoneNumberId: requireEnv("WHATSAPP_PHONE_NUMBER_ID", undefined),
+  whatsappApiVersion: requireEnv("WHATSAPP_API_VERSION", "v20.0"),
   rateLimitWindowMs: Number(requireEnv("RATE_LIMIT_WINDOW_MS", "900000")),
   rateLimitMax: Number(requireEnv("RATE_LIMIT_MAX", "200")),
 };

@@ -9,7 +9,7 @@ This workspace contains the complete DPCRIS system, built in phased increments.
 - **Monorepo:** npm workspaces (`/server`, `/web-dashboard`, `/mobile-field-agent`, `/mobile-consumer`, `/docs`)
 - **Backend (Layer 2 & 3):** Node.js (ESM), Express, MongoDB (Mongoose), Redis (rate-limiting/queues), JWT auth, Zod/express-validator, Swagger/OpenAPI
 - **Web Dashboard (Layer 5):** React + Vite + Tailwind CSS + Recharts + Lucide
-- **Mobile Apps (Layer 1 & 4):** React Native (Expo) + TypeScript, SQLite/WatermelonDB for offline-first field capture, Expo Camera for QR/barcode
+- **Field Agent (Layer 1):** React Native (Expo), SQLite offline outbox for offline-first capture, Expo Camera for QR/barcode. **Consumer (Layer 4):** installable PWA inside `web-dashboard/` (`/consumer/*`) + USSD/WhatsApp channel adapters; the Expo consumer app is retained as a legacy fallback (see Phase 6)
 - **AI & Messaging:** Mock dispatchers / LLM wrapper with deterministic guardrails (Phase 4)
 
 > Note: The data model is implemented as Mongoose models under `server/src/models/` (Express + Mongoose + MongoDB backend, React/Vite frontend).
@@ -160,11 +160,41 @@ Run: `npm start --prefix mobile-field-agent` / `npm start --prefix mobile-consum
 - **Permanent test suites**: server unit + **integration** tests (`server/test/integration/`, in-memory MongoDB —
   tenant isolation incl. API-key binding/spoofing, offline-sync exactly-once across retries with key-conflict 409,
   privacy anonymization) and field-agent unit tests (backoff/QR/validation). Run: `npm test` in `server/`
-  (50 tests) and `npm test --prefix mobile-field-agent` (6 tests). Also fixed en route: idempotency-key
+  (98 tests) and `npm test --prefix mobile-field-agent` (6 tests). Also fixed en route: idempotency-key
   payload-conflict detection now correctly returns `409` even when the parcel already exists.
 
+## Phase 6: consumer portal (PWA) + USSD/WhatsApp channels
+The consumer surface moved off a second native app (field agents keep theirs — offline capture
+and background sync are load-bearing there, and PWAs can't guarantee them):
+
+- **Consumer PWA** in `web-dashboard/` at `/consumer/track|assistant|complaints|account`
+  (installable: `public/manifest.webmanifest` + `public/sw.js`, production builds only;
+  start URL `/consumer/track` so a QR on a parcel label deep-links straight to tracking).
+  Same flows as the old Expo app — OTP-verified tracking (incl. public-view-first and
+  BarcodeDetector camera scanning where supported), consent toggle, delivery rating,
+  EN/Chichewa assistant, complaints with evidence upload — on a **separate consumer
+  session** (`src/services/consumerApi.js`, own storage keys + audience) so it never
+  clobbers a MACRA web session on the same origin. No account needed to track/ask;
+  complaints require consumer sign-in, as before.
+- **USSD adapter** (`POST /api/v1/channels/ussd`, form-encoded gateway params): menu →
+  tracking ID → parcel phone → SMS OTP → one-line status, all within the 182-char USSD
+  limit, in front of the same OTP-gated chatbot (`services/channel.service.js`).
+- **WhatsApp adapter** (`GET/POST /api/v1/channels/whatsapp`): Meta Cloud API webhook
+  with `hub.` verification handshake + HMAC signature check, per-sender conversational
+  state (tracking ID → phone → OTP; tracking token kept server-side in a 30-minute TTL
+  session store — move to Redis in production). Without `WHATSAPP_ACCESS_TOKEN` /
+  `WHATSAPP_PHONE_NUMBER_ID` replies use the mock dispatcher and are logged.
+- **Field agent unchanged** (`mobile-field-agent/`, Expo + SQLite outbox). `mobile-consumer/`
+  is retained as a working legacy fallback until PWA/channel adoption is measured in the
+  pilot; new consumer work lands in the PWA.
+- Tests: server suite now 98 tests (added `test/channels.test.js` unit + `test/integration/channels.test.js`
+  against a real parcel: USSD OTP issuance/phone-mismatch, WhatsApp handshake + signature gate).
+
+Run the portal with the dashboard: `npm run dev:web` → http://localhost:5173/consumer/track
+(demo consumer: `consumer@example.mw` / `Password123!`).
+
 ## Status
-Phases 1–5 complete: DPCRIS prototype (backend, dashboard, both mobile apps, verified tracking/chatbot,
+Phases 1–6 complete: DPCRIS prototype (backend, dashboard + consumer PWA/channels, field-agent app, verified tracking/chatbot,
 handover docs + tests) is ready for a controlled pilot review against the production-gate items in
 `docs/SECURITY_PLAN.md` §10.
 - Phase 4: Expo mobile apps + identity-verified EN/Chichewa chatbot

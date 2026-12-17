@@ -251,6 +251,11 @@ export default function Login() {
         </div>
         <p className="mt-4 text-center text-xs text-gray-500">
           Authorised MACRA & operator personnel only. All access is logged to the immutable audit trail.
+          <br />
+          Tracking a parcel as a consumer?{" "}
+          <a href="/consumer/track" className="font-semibold text-macra-redDark underline">
+            Open the consumer portal
+          </a>
         </p>
       </div>
     </div>

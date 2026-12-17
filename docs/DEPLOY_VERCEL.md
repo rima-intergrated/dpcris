@@ -31,6 +31,7 @@ its existing route mounts are unchanged. Mobile apps point
    | `WEB_BASE_URL` | Optional on Vercel — falls back to the deployment's `VERCEL_URL`; set the custom/production domain for stable invite links |
    | `CORS_ORIGIN` | Same-origin browser calls don't need CORS; keep for direct API/native clients |
    | `LICENSING_SYNC_MODE=mock`, `NOTIFICATION_MODE=mock`, `AI_MODE=mock` | Prototype defaults |
+   | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp channel (optional — leave blank for mock logging; USSD needs no server config) |
 
 4. Seed demo data against Atlas (`MONGO_URI=… npm run seed -- --reset`) if wanted.
 

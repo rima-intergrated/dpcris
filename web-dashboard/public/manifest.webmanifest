@@ -1,0 +1,17 @@
+{
+  "name": "DPCRIS Consumer — MACRA Malawi",
+  "short_name": "DPCRIS",
+  "description": "Track your parcel, chat with the EN/Chichewa assistant, and lodge complaints with MACRA.",
+  "id": "/consumer/track",
+  "start_url": "/consumer/track",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8F8F8",
+  "theme_color": "#FE0002",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,4 +1,10 @@
-# DPCRIS Consumer (Layer 4 — Connect)
+# DPCRIS Consumer (Layer 4 — Connect) — LEGACY FALLBACK
+
+> **Status:** superseded as the default consumer surface by the consumer PWA in
+> `web-dashboard/` (`/consumer/track`, `/consumer/assistant`, `/consumer/complaints`)
+> plus the USSD/WhatsApp channel adapters (`POST /api/v1/channels/...`). This Expo
+> app is retained, working, as a fallback until PWA/channel adoption is measured
+> in the pilot — do not delete it yet. New consumer work should land in the PWA.
 
 Expo React Native app (SDK 51) for parcel recipients: identity-verified
 tracking, notification-consent toggle, post-delivery ratings, formal

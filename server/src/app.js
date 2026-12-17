@@ -24,6 +24,7 @@ import guardrailsRoutes from "./routes/guardrails.routes.js";
 import complaintsRoutes from "./routes/complaints.routes.js";
 import trackingRoutes from "./routes/tracking.routes.js";
 import chatbotRoutes from "./routes/chatbot.routes.js";
+import channelsRoutes from "./routes/channels.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 
 const app = express();
@@ -33,7 +34,10 @@ app.use(helmet());
 
 const corsOrigins = env.corsOrigin.split(",").map((origin) => origin.trim()).filter(Boolean);
 app.use(cors({ origin: corsOrigins, credentials: true }));
-app.use(express.json({ limit: "200kb" }));
+// Raw body is retained for the WhatsApp webhook HMAC check.
+app.use(express.json({ limit: "200kb", verify: (req, res, buf) => { req.rawBody = buf; } }));
+// USSD gateways post form-encoded fields (sessionId/phoneNumber/text).
+app.use(express.urlencoded({ extended: true, limit: "200kb" }));
 // Raw CSV body support for the Layer 3 bulk importer (text/csv clients).
 app.use(express.text({ type: ["text/csv", "text/plain"], limit: "2mb" }));
 if (env.nodeEnv === "development") app.use(morgan("dev"));
@@ -121,6 +125,7 @@ app.use("/api/v1/guardrails/actions", guardrailsRoutes);
 app.use("/api/v1/complaints", complaintsRoutes);
 app.use("/api/v1/tracking", trackingRoutes);
 app.use("/api/v1/chatbot", chatbotRoutes);
+app.use("/api/v1/channels", channelsRoutes);
 app.use("/api/v1/admin", adminRoutes);
 
 app.use(notFound);
