@@ -2,7 +2,8 @@ import { GuardrailAction } from "../models/GuardrailAction.js";
 import { ApiError } from "../utils/ApiError.js";
 import { LICENSE_STATUS, SLA_STATUS } from "../utils/constants.js";
 import { recordAudit } from "./audit.service.js";
-import { AUDIT_ACTIONS } from "../utils/constants.js";
+import { AUDIT_ACTIONS, APP_NOTIFICATION_TYPES } from "../utils/constants.js";
+import { notifyMacraUsers, notifyOperatorAdmins, notifySafely } from "./appNotification.service.js";
 
 /**
  * Explainable guardrail evaluation (prototype of Layer 5 engine).
@@ -40,6 +41,22 @@ export async function evaluateParcelGuardrails(parcel, slaMeta = {}, { req = nul
       summary: `${fields.ruleKey}: ${fields.triggerReason}`,
       after: { guardrailActionId: String(action._id), actionTaken: fields.actionTaken },
     });
+
+    // In-app notifications: MACRA sees high/critical escalations; the parcel's
+    // operator admins see every triggered guardrail for their tenant.
+    const notifyArgs = {
+      type: APP_NOTIFICATION_TYPES.GUARDRAIL,
+      title: `${fields.ruleKey} — ${parcel.trackingId}`,
+      body: fields.triggerReason,
+      link: "/guardrails",
+      entityType: "GuardrailAction",
+      entityId: action._id,
+      operatorId: parcel.operatorId,
+    };
+    if (fields.severity === "HIGH" || fields.severity === "CRITICAL") {
+      await notifySafely(notifyMacraUsers(notifyArgs));
+    }
+    await notifySafely(notifyOperatorAdmins(parcel.operatorId, notifyArgs));
     return action;
   };
 

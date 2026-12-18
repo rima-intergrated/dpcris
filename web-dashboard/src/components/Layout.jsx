@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
+  Bell,
   Building2,
   ClipboardList,
   FileText,
+  FileWarning,
   Gauge,
   KeyRound,
+  Loader2,
   LogOut,
   Menu,
   MessageCircle,
@@ -21,7 +24,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
-import { cx, prettyEnum } from "../utils/format";
+import { cx, prettyEnum, timeAgo } from "../utils/format";
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
@@ -40,6 +43,185 @@ const NAV = [
   { to: "/audit", label: "Audit Log", icon: ScrollText },
 ];
 
+const NOTIF_KIND = {
+  GUARDRAIL: { icon: ShieldAlert, cls: "bg-red-50 text-red-700" },
+  COMPLAINT: { icon: FileWarning, cls: "bg-amber-50 text-amber-700" },
+  APPLICATION: { icon: ClipboardList, cls: "bg-sky-50 text-sky-700" },
+  SYSTEM: { icon: Bell, cls: "bg-gray-100 text-gray-700" },
+};
+
+/** Notification centre panel (bell dropdown): list, unread filter, mark-all-read, click-through. */
+function NotificationPanel({ onClose, onNavigate, unreadCount, onCountChange }) {
+  const [items, setItems] = useState([]);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await api.get(`/notifications?limit=20${unreadOnly ? "&unreadOnly=true" : ""}`);
+      setItems(data.data || []);
+      if (typeof data.unreadCount === "number") onCountChange(data.unreadCount);
+    } catch {
+      setError("Could not load notifications.");
+    } finally {
+      setLoading(false);
+    }
+  }, [unreadOnly, onCountChange]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const markAllRead = async () => {
+    try {
+      await api.post("/notifications/read-all");
+    } catch {
+      /* panel state still updates optimistically below */
+    }
+    const now = new Date().toISOString();
+    setItems((current) => current.map((n) => (n.readAt ? n : { ...n, readAt: now })));
+    onCountChange(0);
+  };
+
+  const openItem = async (item) => {
+    if (!item.readAt) {
+      try {
+        await api.patch(`/notifications/${item._id}/read`);
+      } catch {
+        /* navigation still proceeds */
+      }
+      setItems((current) => current.map((n) => (n._id === item._id ? { ...n, readAt: new Date().toISOString() } : n)));
+      onCountChange(Math.max(0, unreadCount - 1));
+    }
+    onClose();
+    if (item.link) onNavigate(item.link);
+  };
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-label="Notifications"
+        className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(380px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl bg-white text-left shadow-2xl ring-1 ring-gray-200"
+      >
+        <div className="flex items-center justify-between gap-2 px-4 pt-3">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900">
+            Notifications
+            {unreadCount > 0 ? (
+              <span className="rounded-full bg-macra-redDark px-2 py-0.5 text-[11px] font-bold text-white">{unreadCount}</span>
+            ) : null}
+          </h2>
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={markAllRead}
+              disabled={unreadCount === 0}
+              className={cx("inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-semibold text-macra-redDark hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50", FOCUS_RING)}
+            >
+              Mark all read
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close notifications"
+              className={cx("inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100", FOCUS_RING)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-4 pb-2">
+          <div className="inline-flex rounded-full bg-gray-100 p-1" role="group" aria-label="Filter notifications">
+            {[
+              { label: "All", value: false },
+              { label: "Unread", value: true },
+            ].map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                aria-pressed={unreadOnly === tab.value}
+                onClick={() => setUnreadOnly(tab.value)}
+                className={cx(
+                  `inline-flex min-h-10 items-center rounded-full px-4 text-sm transition ${FOCUS_RING}`,
+                  unreadOnly === tab.value ? "bg-white font-semibold text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="max-h-[55vh] overflow-y-auto border-t border-gray-100">
+          {loading ? (
+            <p className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-gray-600" role="status">
+              <Loader2 size={16} className="animate-spin text-macra-red" aria-hidden="true" /> Loading notifications…
+            </p>
+          ) : error ? (
+            <div className="px-4 py-8 text-center">
+              <p className="text-sm text-gray-700" role="alert">{error}</p>
+              <button type="button" onClick={load} className={cx("mt-2 inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-macra-redDark underline underline-offset-2", FOCUS_RING)}>
+                Retry
+              </button>
+            </div>
+          ) : !items.length ? (
+            <div className="px-4 py-10 text-center">
+              <Bell size={28} className="mx-auto text-gray-300" aria-hidden="true" />
+              <p className="mt-2 text-sm font-semibold text-gray-800">{unreadOnly ? "You're all caught up" : "No notifications yet"}</p>
+              <p className="mt-1 text-xs leading-relaxed text-gray-600">
+                {unreadOnly ? "There are no unread notifications." : "Guardrails, complaints and operator applications will appear here."}
+              </p>
+            </div>
+          ) : (
+            items.map((item) => {
+              const kind = NOTIF_KIND[item.type] || NOTIF_KIND.SYSTEM;
+              const Icon = kind.icon;
+              const unread = !item.readAt;
+              return (
+                <button
+                  key={item._id}
+                  type="button"
+                  onClick={() => openItem(item)}
+                  className={cx(
+                    "flex w-full gap-3 border-b border-gray-100 px-4 py-3 text-left transition last:border-0 hover:bg-gray-50",
+                    FOCUS_RING,
+                    unread && "bg-gray-50/70"
+                  )}
+                >
+                  <span className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", kind.cls)} aria-hidden="true">
+                    <Icon size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={cx("truncate text-sm", unread ? "font-bold text-gray-900" : "font-semibold text-gray-700")}>{item.title}</span>
+                      <span className="shrink-0 text-[11px] text-gray-500">{timeAgo(item.createdAt)}</span>
+                    </span>
+                    {item.body ? <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-gray-600">{item.body}</span> : null}
+                  </span>
+                  {unread ? (
+                    <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-macra-redDark" aria-hidden="true">
+                      <span className="sr-only">(unread)</span>
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <p className="border-t border-gray-100 bg-gray-50 px-4 py-2.5 text-center text-[11px] leading-relaxed text-gray-600">
+          Guardrails, complaints and applications notify here instantly. Click a notification to open it.
+        </p>
+      </div>
+    </>
+  );
+}
+
 export default function Layout() {
   const { user, logout, canPermission } = useAuth();
   const visibleNav = NAV.filter((item) => !item.permission || canPermission(item.permission));
@@ -50,6 +232,8 @@ export default function Layout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   // Magnific-style command palette: Cmd/Ctrl+K (or the top search pill) opens
   // a filterable jump-to list over the sections this role can see.
@@ -112,13 +296,16 @@ export default function Layout() {
     "Command Overview";
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open && !panelOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        setPanelOpen(false);
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [open, panelOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +320,12 @@ export default function Layout() {
         }
       } catch {
         /* badges are decorative */
+      }
+      try {
+        const count = await api.get("/notifications/unread-count");
+        if (!cancelled) setUnreadCount(count.count || 0);
+      } catch {
+        /* unread badge is decorative */
       }
     };
     loadBadges();
@@ -271,6 +464,31 @@ export default function Layout() {
           >
             <Search size={18} aria-hidden="true" />
           </button>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setPanelOpen((v) => !v)}
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+              aria-haspopup="dialog"
+              aria-expanded={panelOpen}
+              className={`relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10 ${FOCUS_RING}`}
+            >
+              <Bell size={20} aria-hidden="true" />
+              {unreadCount > 0 ? (
+                <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-macra-redDark px-1 text-[11px] font-bold text-white ring-2 ring-macra-charcoal">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              ) : null}
+            </button>
+            {panelOpen ? (
+              <NotificationPanel
+                onClose={() => setPanelOpen(false)}
+                onNavigate={(link) => navigate(link)}
+                unreadCount={unreadCount}
+                onCountChange={setUnreadCount}
+              />
+            ) : null}
+          </div>
           <span
             className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-macra-redDark text-sm font-bold text-white md:inline-flex"
             title={user?.fullName || undefined}

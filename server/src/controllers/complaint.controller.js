@@ -14,6 +14,8 @@ import { AUDIT_ACTIONS, COMPLAINT_STATUS } from "../utils/constants.js";
 import { isMacraRole, tenantFilter } from "../middleware/authorize.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 import { recordAudit } from "../services/audit.service.js";
+import { APP_NOTIFICATION_TYPES } from "../utils/constants.js";
+import { notifyMacraUsers, notifyOperatorAdmins, notifySafely } from "../services/appNotification.service.js";
 import {
   collectEvidencePack,
   getComplaintForConsumer,
@@ -104,6 +106,19 @@ export const createComplaint = asyncHandler(async (req, res) => {
     after: { referenceNo: complaint.referenceNo, category: complaint.category, status: complaint.status },
   });
 
+  const complaintNotifyArgs = {
+    type: APP_NOTIFICATION_TYPES.COMPLAINT,
+    title: `New complaint ${complaint.referenceNo}`,
+    body: `${complaint.category}: ${complaint.description}`,
+    link: "/complaints",
+    entityType: "Complaint",
+    entityId: complaint._id,
+    operatorId: complaint.operatorId,
+    excludeUserId: req.user._id,
+  };
+  await notifySafely(notifyMacraUsers(complaintNotifyArgs));
+  await notifySafely(notifyOperatorAdmins(complaint.operatorId, complaintNotifyArgs));
+
   const populated = await populateComplaint(Complaint.findById(complaint._id)).lean();
   res.status(201).json({ complaint: populated });
 });
@@ -129,6 +144,23 @@ export const updateComplaint = asyncHandler(async (req, res) => {
     before,
     after: { status: complaint.status, resolutionNotes: complaint.resolutionNotes || null },
   });
+
+  // Notify the other side: MACRA updates alert the operator's admins and vice versa.
+  const updateNotifyArgs = {
+    type: APP_NOTIFICATION_TYPES.COMPLAINT,
+    title: `Complaint ${complaint.referenceNo} ${complaint.status === COMPLAINT_STATUS.RESOLVED ? "resolved" : "updated"}`,
+    body: complaint.resolutionNotes || `Status changed ${before.status} -> ${complaint.status}`,
+    link: "/complaints",
+    entityType: "Complaint",
+    entityId: complaint._id,
+    operatorId: complaint.operatorId,
+    excludeUserId: req.user._id,
+  };
+  if (isMacraRole(req.user.role)) {
+    await notifySafely(notifyOperatorAdmins(complaint.operatorId, updateNotifyArgs));
+  } else {
+    await notifySafely(notifyMacraUsers(updateNotifyArgs));
+  }
 
   const populated = await populateComplaint(Complaint.findById(complaint._id)).lean();
   res.json({ complaint: populated });
@@ -190,6 +222,19 @@ export const uploadComplaintEvidence = asyncHandler(async (req, res) => {
     summary: `Evidence "${evidence.fileName}" uploaded to complaint ${complaint.referenceNo}`,
     after: { evidenceId: String(evidence._id), fileName: evidence.fileName, sha256 },
   });
+
+  const evidenceNotifyArgs = {
+    type: APP_NOTIFICATION_TYPES.COMPLAINT,
+    title: `Evidence added to complaint ${complaint.referenceNo}`,
+    body: evidence.fileName,
+    link: "/complaints",
+    entityType: "Complaint",
+    entityId: complaint._id,
+    operatorId: complaint.operatorId,
+    excludeUserId: req.user._id,
+  };
+  await notifySafely(notifyMacraUsers(evidenceNotifyArgs));
+  await notifySafely(notifyOperatorAdmins(complaint.operatorId, evidenceNotifyArgs));
 
   res.status(201).json({ evidence: { ...evidence.toObject(), storagePath: undefined } });
 });

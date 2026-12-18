@@ -3,12 +3,13 @@ import { OperatorApplication } from "../models/OperatorApplication.js";
 import { nextSequence } from "../models/Counter.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { AUDIT_ACTIONS, OPERATOR_APPLICATION_STATUS } from "../utils/constants.js";
+import { APP_NOTIFICATION_TYPES, AUDIT_ACTIONS, OPERATOR_APPLICATION_STATUS } from "../utils/constants.js";
 import { generateOperatorApplicationRef } from "../utils/helpers.js";
 import { toPublicUser } from "../services/auth.service.js";
 import { dispatchOperatorApplicationNotification } from "../services/notification.service.js";
 import { convertOperatorApplication } from "../services/operatorApplication.service.js";
 import { recordAudit } from "../services/audit.service.js";
+import { notifyMacraUsers, notifySafely } from "../services/appNotification.service.js";
 import { parsePagination, paginatedResponse } from "../utils/pagination.js";
 
 const TERMINAL_STATUSES = [OPERATOR_APPLICATION_STATUS.REJECTED, OPERATOR_APPLICATION_STATUS.CONVERTED];
@@ -76,6 +77,17 @@ export const submitOperatorApplication = asyncHandler(async (req, res) => {
     summary: `Operator application ${application.reference} submitted by ${application.contactEmail}`,
     after: { reference: application.reference, name: application.name, status: application.status },
   });
+
+  await notifySafely(
+    notifyMacraUsers({
+      type: APP_NOTIFICATION_TYPES.APPLICATION,
+      title: `New operator application ${application.reference}`,
+      body: `${application.name} applied${application.district ? ` in ${application.district}` : ""}`,
+      link: "/operator-applications",
+      entityType: "OperatorApplication",
+      entityId: application._id,
+    })
+  );
 
   res.status(201).json({
     application: {

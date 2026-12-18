@@ -198,6 +198,16 @@ export const NOTIFICATION_STATUS = {
   SKIPPED_NO_CONSENT: "SKIPPED_NO_CONSENT",
 };
 
+/** In-app notification kinds (bell/panel), distinct from outbound SMS/email dispatch above. */
+export const APP_NOTIFICATION_TYPES = {
+  GUARDRAIL: "GUARDRAIL",
+  COMPLAINT: "COMPLAINT",
+  APPLICATION: "APPLICATION",
+  SYSTEM: "SYSTEM",
+};
+
+export const APP_NOTIFICATION_TYPE_VALUES = Object.values(APP_NOTIFICATION_TYPES);
+
 export const NOTIFICATION_STATUS_VALUES = Object.values(NOTIFICATION_STATUS);
 
 export const AUDIT_ACTIONS = {
