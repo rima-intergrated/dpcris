@@ -8,7 +8,7 @@ export const COLORS = {
   primary: "#FE0002",
   red: "#FE0002",
   primaryDark: "#C40002",
-  redDeep: "#8F0002",
+  redDeep: "#D80000",
   ink: "#212121",
   white: "#FFFFFF",
   charcoal: "#434343",

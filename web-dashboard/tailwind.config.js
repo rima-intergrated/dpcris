@@ -11,7 +11,9 @@ export default {
           red: "#FE0002",
           primary: "#FE0002",
           redDark: "#C40002",
-          redDeep: "#8F0002",
+          // Hover/danger shade: brightened from #8F0002 — still AA with white text (~5.4:1)
+          // but no longer a deep maroon on buttons.
+          redDeep: "#D80000",
           ink: "#212121",
           white: "#FFFFFF",
           // Charcoal used for navbar/sidebar chrome so content cards sit on gray, not white-on-white.
