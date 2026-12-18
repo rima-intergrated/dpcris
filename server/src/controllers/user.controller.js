@@ -103,7 +103,7 @@ export const createUser = asyncHandler(async (req, res) => {
     mfaEnabled: Boolean(mfaEnabled),
   });
 
-  const issued = await issueInviteLink(user);
+  const issued = await issueInviteLink(user, req);
   await dispatchAccountLinkNotification({ user, link: issued.link, kind: "invite", expiresAt: issued.expiresAt });
 
   await recordAudit({
@@ -127,7 +127,7 @@ export const resendInvite = asyncHandler(async (req, res) => {
   if (user.status !== USER_STATUS.PENDING) {
     throw new ApiError(400, "Invite links can only be resent to users who have not activated their account");
   }
-  const issued = await issueInviteLink(user);
+  const issued = await issueInviteLink(user, req);
   await dispatchAccountLinkNotification({ user, link: issued.link, kind: "invite", expiresAt: issued.expiresAt });
   await recordAudit({
     req,
@@ -149,7 +149,7 @@ export const createPasswordResetLink = asyncHandler(async (req, res) => {
   if (user.status === USER_STATUS.DISABLED) {
     throw new ApiError(400, "Cannot issue a password reset link for a disabled account");
   }
-  const issued = await issuePasswordResetLink(user);
+  const issued = await issuePasswordResetLink(user, req);
   await dispatchAccountLinkNotification({ user, link: issued.link, kind: "reset", expiresAt: issued.expiresAt });
   await recordAudit({
     req,

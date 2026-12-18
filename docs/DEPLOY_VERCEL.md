@@ -28,7 +28,7 @@ its existing route mounts are unchanged. Mobile apps point
    | `MONGO_URI` | Atlas `mongodb+srv://…` (required in production) |
    | `JWT_SECRET`, `QR_SIGNING_SECRET` | Long random secrets (required in production) |
    | `NODE_ENV` | `production` (see MFA caveat below) |
-   | `WEB_BASE_URL` | Optional on Vercel — falls back to the deployment's `VERCEL_URL`; set the custom/production domain for stable invite links |
+   | `WEB_BASE_URL` | Optional but recommended — the canonical public web origin for invite/reset links (e.g. `https://dpcris-recx.vercel.app`). When unset, links resolve from `VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`, then the request's verified `*.vercel.app` origin; localhost is only ever used in local development |
    | `CORS_ORIGIN` | Same-origin browser calls don't need CORS; keep for direct API/native clients |
    | `LICENSING_SYNC_MODE=mock`, `NOTIFICATION_MODE=mock`, `AI_MODE=mock` | Prototype defaults |
    | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp channel (optional — leave blank for mock logging; USSD needs no server config) |

@@ -13,6 +13,27 @@ function requireEnv(name, fallback = undefined) {
   return value;
 }
 
+/**
+ * Public web-dashboard origin used in invite/password-reset links.
+ * Priority: explicit WEB_BASE_URL (stable production/custom domain) ->
+ * VERCEL_PROJECT_PRODUCTION_URL (Vercel's stable prod domain, injected into
+ * every deployment) -> VERCEL_URL (this deployment's URL, e.g. previews) ->
+ * localhost only for local development. In production with no candidate it
+ * returns "" and link builders fall back to the verified request origin —
+ * never silently to a localhost URL that recipients cannot open.
+ */
+export function resolveWebBaseUrl(source = process.env) {
+  const clean = (value) => String(value || "").trim().replace(/\/+$/, "");
+  const explicit = clean(source.WEB_BASE_URL);
+  if (explicit) return /^https?:\/\//i.test(explicit) ? explicit : `https://${explicit}`;
+  const prodDomain = clean(source.VERCEL_PROJECT_PRODUCTION_URL);
+  if (prodDomain) return `https://${prodDomain}`;
+  const deploymentUrl = clean(source.VERCEL_URL);
+  if (deploymentUrl) return `https://${deploymentUrl}`;
+  const isProduction = source.NODE_ENV === "production" || Boolean(source.VERCEL);
+  return isProduction ? "" : "http://localhost:5173";
+}
+
 export const env = {
   nodeEnv: requireEnv("NODE_ENV", "development"),
   port: Number(requireEnv("PORT", "4000")),
@@ -24,15 +45,8 @@ export const env = {
   jwtExpiresIn: requireEnv("JWT_EXPIRES_IN", "1h"),
   jwtRefreshExpiresIn: requireEnv("JWT_REFRESH_EXPIRES_IN", "7d"),
   corsOrigin: requireEnv("CORS_ORIGIN", "http://localhost:5173"),
-  // Public web-dashboard origin used in invite/password-reset links.
-  // On Vercel, falls back to this deployment's own URL (VERCEL_URL, injected
-  // by Vercel) so preview deployments generate working preview links;
-  // set WEB_BASE_URL explicitly for a stable production/custom domain.
-  webBaseUrl: (
-    requireEnv("WEB_BASE_URL", undefined) ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ||
-    "http://localhost:5173"
-  ).replace(/\/+$/, ""),
+  // Public web-dashboard origin for links (see resolveWebBaseUrl).
+  webBaseUrl: resolveWebBaseUrl(),
   inviteTtlHours: Number(requireEnv("INVITE_TTL_HOURS", "72")),
   passwordResetTtlMinutes: Number(requireEnv("PASSWORD_RESET_TTL_MINUTES", "60")),
   apiBaseUrl: requireEnv("API_BASE_URL", "http://localhost:4000"),

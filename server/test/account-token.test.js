@@ -6,7 +6,9 @@ import {
   generateAccountToken,
   issueInviteLink,
   issuePasswordResetLink,
+  resolveLinkBase,
 } from "../src/services/accountToken.service.js";
+import { resolveWebBaseUrl } from "../src/config/env.js";
 import { sha256Hash } from "../src/utils/helpers.js";
 
 function fakeUser() {
@@ -70,5 +72,48 @@ describe("invite/reset issuance on a user document", () => {
     assert.equal(user.inviteExpiresAt, undefined);
     assert.equal(user.passwordResetTokenHash, undefined);
     assert.equal(user.passwordResetExpiresAt, undefined);
+  });
+});
+
+describe("resolveWebBaseUrl (invite/reset link origin)", () => {
+  it("prefers an explicit WEB_BASE_URL and normalises it", () => {
+    assert.equal(resolveWebBaseUrl({ WEB_BASE_URL: "https://dpcris-recx.vercel.app/" }), "https://dpcris-recx.vercel.app");
+    assert.equal(resolveWebBaseUrl({ WEB_BASE_URL: "dpcris-recx.vercel.app" }), "https://dpcris-recx.vercel.app");
+  });
+
+  it("uses Vercel's stable production domain over the deployment URL", () => {
+    assert.equal(
+      resolveWebBaseUrl({ VERCEL_PROJECT_PRODUCTION_URL: "dpcris-recx.vercel.app", VERCEL_URL: "dpcris-abc123.vercel.app" }),
+      "https://dpcris-recx.vercel.app"
+    );
+  });
+
+  it("falls back to the deployment URL for previews", () => {
+    assert.equal(resolveWebBaseUrl({ VERCEL_URL: "dpcris-git-feat.vercel.app" }), "https://dpcris-git-feat.vercel.app");
+  });
+
+  it("never returns a localhost link in production or on Vercel", () => {
+    assert.equal(resolveWebBaseUrl({ NODE_ENV: "production" }), "");
+    assert.equal(resolveWebBaseUrl({ VERCEL: "1" }), "");
+  });
+
+  it("uses localhost only for local development", () => {
+    assert.equal(resolveWebBaseUrl({}), "http://localhost:5173");
+    assert.equal(resolveWebBaseUrl({ NODE_ENV: "development" }), "http://localhost:5173");
+  });
+});
+
+describe("resolveLinkBase with a request", () => {
+  const fakeReq = (host) => ({ get: () => host, headers: { host }, protocol: "https" });
+
+  it("uses a *.vercel.app request host over the localhost dev fallback", () => {
+    const link = buildSetPasswordLink({ type: "reset", token: "abc" }, fakeReq("dpcris-recx.vercel.app"));
+    assert.ok(link.startsWith("https://dpcris-recx.vercel.app/set-password?"), link);
+    assert.equal(resolveLinkBase(fakeReq("dpcris-recx.vercel.app")), "https://dpcris-recx.vercel.app");
+  });
+
+  it("does not trust arbitrary Host headers (host-header injection guard)", () => {
+    const link = buildSetPasswordLink({ type: "reset", token: "abc" }, fakeReq("evil.example.com"));
+    assert.ok(!link.includes("evil.example.com"), link);
   });
 });

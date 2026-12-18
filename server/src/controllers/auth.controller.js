@@ -243,7 +243,7 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email });
   let devLink;
   if (user && [USER_STATUS.ACTIVE, USER_STATUS.PENDING].includes(user.status)) {
-    const issued = await issuePasswordResetLink(user);
+    const issued = await issuePasswordResetLink(user, req);
     await dispatchAccountLinkNotification({ user, link: issued.link, kind: "reset", expiresAt: issued.expiresAt });
     await recordAudit({
       req,

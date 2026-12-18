@@ -70,7 +70,7 @@ export async function convertOperatorApplication({ application, data, actorUserI
     operatorId: operator._id,
   });
 
-  const issued = await issueInviteLink(adminUser);
+  const issued = await issueInviteLink(adminUser, req);
   await dispatchAccountLinkNotification({ user: adminUser, link: issued.link, kind: "invite", expiresAt: issued.expiresAt });
 
   application.status = OPERATOR_APPLICATION_STATUS.CONVERTED;
