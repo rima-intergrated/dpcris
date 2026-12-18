@@ -126,11 +126,13 @@ export default function Parcels() {
 
       <ErrorBanner message={error} onRetry={() => load(pagination.page)} />
 
-      <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 parcelRow-4")}>
+      <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
         <div className="min-w-44 flex-1">
-          <Field label="Search tracking ID, scan QR, or phone">
+          <Field label="Search tracking ID, scan QR, or phone" hint="Press Enter or Apply search to run this search. Status filters apply immediately.">
             <input
               className={inputCls}
+              type="search"
+              enterKeyHint="search"
               value={filters.search}
               onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, search: e.target.value }))}
               placeholder="MW-MPS-2026-000001-X or scan..."
@@ -164,7 +166,7 @@ export default function Parcels() {
               <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
                 <option value="">All operators</option>
                 {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} â€” {operatorOption.name}</option>
+                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
               </select>
             </Field>
@@ -174,7 +176,7 @@ export default function Parcels() {
       </div>
 
       {loading ? (
-        <Spinner label="Loading parcelsâ€¦" />
+        <Spinner label="Loading parcels…" />
       ) : (
         <div className={cx(cardCls, "overflow-hidden")}>
           <div className="overflow-x-auto">
@@ -193,11 +195,24 @@ export default function Parcels() {
               </thead>
               <tbody>
                 {items.map((parcelRow) => (
-                  <tr key={parcelRow._id} className="cursor-pointer border-b border-gray-100 hover:bg-gray-50" onClick={() => openDetail(parcelRow)}>
+                  <tr
+                    key={parcelRow._id}
+                    className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-redDark"
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Open parcel ${parcelRow.trackingId}`}
+                    onClick={() => openDetail(parcelRow)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openDetail(parcelRow);
+                      }
+                    }}
+                  >
                     <td className="px-4 py-3 font-semibold text-gray-900">{parcelRow.trackingId}</td>
-                    <td className="px-4 py-3 text-gray-700">{operatorNameById[String(parcelRow.operatorId)] || (isMacra ? "â€”" : "Mine")}</td>
+                    <td className="px-4 py-3 text-gray-700">{operatorNameById[String(parcelRow.operatorId)] || (isMacra ? "—" : "Mine")}</td>
                     <td className="px-4 py-3 text-gray-700">
-                      {parcelRow.originDistrict} â†’ {parcelRow.destinationDistrict}
+                      {parcelRow.originDistrict} → {parcelRow.destinationDistrict}
                     </td>
                     <td className="px-4 py-3 text-gray-700">{prettyEnum(parcelRow.serviceType)}</td>
                     <td className="px-4 py-3"><ParcelStatusBadge status={parcelRow.currentStatus} /></td>
@@ -218,7 +233,7 @@ export default function Parcels() {
           </div>
           <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm text-gray-700">
             <span>
-              Page {pagination.page} of {pagination.totalPages} Â· {num(pagination.total)} parcels
+              Page {pagination.page} of {pagination.totalPages} · {num(pagination.total)} parcels
             </span>
             <div className="flex gap-2">
               <button className={btnGhost} disabled={pagination.page <= 1} onClick={() => load(pagination.page - 1)}>
@@ -245,7 +260,7 @@ export default function Parcels() {
                 <Printer size={16} /> Print label
               </button>
               <button onClick={reevaluate} disabled={reevaluating} className={btnGhost}>
-                <Timer size={16} /> {reevaluating ? "Re-evaluatingâ€¦" : "Re-evaluate SLA"}
+                <Timer size={16} /> {reevaluating ? "Re-evaluating…" : "Re-evaluate SLA"}
               </button>
             </div>
           ) : null
@@ -253,7 +268,7 @@ export default function Parcels() {
       >
         {selected ? (
           detailLoading ? (
-            <Spinner label="Loading parcel timelineâ€¦" />
+            <Spinner label="Loading parcel timeline…" />
           ) : (
             <div className="space-y-5">
               <div className="flex flex-wrap gap-2">
@@ -264,35 +279,35 @@ export default function Parcels() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className={cx(cardCls, "parcelRow-3")}>
-                  <parcelRow className="text-xs font-semibold uppercase text-gray-400">Route & service</parcelRow>
+                <div className={cx(cardCls, "p-4")}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Route &amp; service</h3>
                   <dl className="mt-2 space-y-1 text-sm">
                     <div className="flex justify-between"><dt className="text-gray-600">From</dt><dd className="font-medium">{selected.origin} ({selected.originDistrict})</dd></div>
                     <div className="flex justify-between"><dt className="text-gray-600">To</dt><dd className="font-medium">{selected.destination} ({selected.destinationDistrict})</dd></div>
-                    <div className="flex justify-between"><dt className="text-gray-600">Service</dt><dd>{prettyEnum(selected.serviceType)} Â· {selected.weightBand}</dd></div>
+                    <div className="flex justify-between"><dt className="text-gray-600">Service</dt><dd>{prettyEnum(selected.serviceType)} · {selected.weightBand}</dd></div>
                     <div className="flex justify-between"><dt className="text-gray-600">Source</dt><dd>{prettyEnum(selected.source)}</dd></div>
                   </dl>
                 </div>
-                <div className={cx(cardCls, "parcelRow-3")}>
-                  <parcelRow className="text-xs font-semibold uppercase text-gray-400">Tariff & revenue assurance</parcelRow>
+                <div className={cx(cardCls, "p-4")}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Tariff &amp; revenue assurance</h3>
                   <dl className="mt-2 space-y-1 text-sm">
                     <div className="flex justify-between"><dt className="text-gray-600">Applied tariff</dt><dd className="font-medium">{mwk(selected.appliedTariffMwk)}</dd></div>
                     <div className="flex justify-between"><dt className="text-gray-600">Regulatory fee</dt><dd>{mwk(selected.regulatoryFeeMwk)}</dd></div>
                     <div className="flex justify-between"><dt className="text-gray-600">Revenue balance</dt><dd>{mwk(selected.revenueBalanceMwk)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-gray-600">Declared value</dt><dd>{selected.declaredValueMwk != null ? mwk(selected.declaredValueMwk) : "â€”"}</dd></div>
+                    <div className="flex justify-between"><dt className="text-gray-600">Declared value</dt><dd>{selected.declaredValueMwk != null ? mwk(selected.declaredValueMwk) : "—"}</dd></div>
                   </dl>
                 </div>
-                <div className={cx(cardCls, "parcelRow-3")}>
-                  <parcelRow className="text-xs font-semibold uppercase text-gray-400">Sender</parcelRow>
-                  <parcelRow className="mt-2 text-sm font-medium">{selected.senderName}</parcelRow>
-                  <parcelRow className="text-sm text-gray-700">{selected.senderPhone}</parcelRow>
-                  <parcelRow className="text-xs text-gray-400">{selected.senderAddress || "â€”"}</parcelRow>
+                <div className={cx(cardCls, "p-4")}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Sender</h3>
+                  <p className="mt-2 text-sm font-medium text-gray-900">{selected.senderName}</p>
+                  <p className="text-sm text-gray-700">{selected.senderPhone}</p>
+                  <p className="text-xs text-gray-600">{selected.senderAddress || "—"}</p>
                 </div>
-                <div className={cx(cardCls, "parcelRow-3")}>
-                  <parcelRow className="text-xs font-semibold uppercase text-gray-400">Receiver</parcelRow>
-                  <parcelRow className="mt-2 text-sm font-medium">{selected.receiverName}</parcelRow>
-                  <parcelRow className="text-sm text-gray-700">{selected.receiverPhone}</parcelRow>
-                  <parcelRow className="text-xs text-gray-400">{selected.receiverAddress || "â€”"}</parcelRow>
+                <div className={cx(cardCls, "p-4")}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Receiver</h3>
+                  <p className="mt-2 text-sm font-medium text-gray-900">{selected.receiverName}</p>
+                  <p className="text-sm text-gray-700">{selected.receiverPhone}</p>
+                  <p className="text-xs text-gray-600">{selected.receiverAddress || "—"}</p>
                 </div>
               </div>
 
@@ -309,12 +324,12 @@ export default function Parcels() {
                           <span className="text-xs text-gray-600">{dateTime(ev.eventTime)}</span>
                           {ev.location ? <span className="text-xs text-gray-400">@ {ev.location}</span> : null}
                         </div>
-                        {ev.notes ? <parcelRow className="mt-1 text-sm text-gray-700">{ev.notes}</parcelRow> : null}
-                        <parcelRow className="mt-0.5 text-[11px] text-gray-400">via {prettyEnum(ev.source)} Â· recorded {dateTime(ev.recordedAt)}</parcelRow>
+                        {ev.notes ? <p className="mt-1 text-sm text-gray-700">{ev.notes}</p> : null}
+                        <p className="mt-0.5 text-xs text-gray-600">via {prettyEnum(ev.source)} · recorded {dateTime(ev.recordedAt)}</p>
                       </div>
                     </li>
                   ))}
-                  {!events.length && <parcelRow className="text-sm text-gray-600">No events recorded.</parcelRow>}
+                  {!events.length && <p className="text-sm text-gray-600">No events recorded.</p>}
                 </ol>
               </div>
             </div>

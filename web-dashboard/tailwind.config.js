@@ -14,14 +14,17 @@ export default {
           redDeep: "#8F0002",
           ink: "#212121",
           white: "#FFFFFF",
+          // Charcoal used for navbar/sidebar chrome so content cards sit on gray, not white-on-white.
+          charcoal: "#434343",
         },
         gray: {
           50: "#F8F8F8",
           100: "#F1F1F1",
           200: "#E3E3E3",
           300: "#CFCFCF",
-          400: "#9E9E9E",
-          500: "#757575",
+          // Darkened from #9E9E9E/#757575 so small meta text passes WCAG AA on white/gray-50.
+          400: "#767676",
+          500: "#666666",
           600: "#5C5C5C",
           700: "#424242",
           800: "#2E2E2E",

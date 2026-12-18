@@ -74,7 +74,7 @@ export default function Tariffs() {
         effectiveFrom: new Date(form.effectiveFrom).toISOString(),
         operatorId: form.operatorId || null,
       });
-      setNotice(`Tariff â€œ${form.name}â€ created.`);
+      setNotice(`Tariff “${form.name}” created.`);
       setShowCreate(false);
       await load();
     } catch (err) {
@@ -88,7 +88,7 @@ export default function Tariffs() {
     setError("");
     try {
       await api.delete(`/tariffs/${tariff._id}`);
-      setNotice(`Tariff â€œ${tariff.name}â€ deactivated.`);
+      setNotice(`Tariff “${tariff.name}” deactivated.`);
       await load();
     } catch (err) {
       setError(apiErrorMessage(err, "Failed to deactivate tariff."));
@@ -115,7 +115,7 @@ export default function Tariffs() {
       {notice ? <p className="mb-4 rounded-xl border border-gray-300 bg-gray-100 px-4 py-3 text-sm text-gray-800">{notice}</p> : null}
 
       {loading ? (
-        <Spinner label="Loading tariffsâ€¦" />
+        <Spinner label="Loading tariffs…" />
       ) : (
         <div className={cx(cardCls, "overflow-hidden")}>
           <div className="overflow-x-auto">
@@ -140,7 +140,7 @@ export default function Tariffs() {
                       <Badge tone={tariff.operatorId ? "black" : "muted"}>{operatorCodeFor(tariff.operatorId)}</Badge>
                     </td>
                     <td className="px-4 py-3 text-gray-700">
-                      {prettyEnum(tariff.serviceType)} Â· {tariff.originZone} â†’ {tariff.destinationZone} Â· {tariff.weightBand}
+                      {prettyEnum(tariff.serviceType)} · {tariff.originZone} → {tariff.destinationZone} · {tariff.weightBand}
                     </td>
                     <td className="px-4 py-3 text-right font-medium">{mwk(tariff.basePriceMwk)}</td>
                     <td className="px-4 py-3 text-right text-gray-700">
@@ -148,7 +148,7 @@ export default function Tariffs() {
                     </td>
                     <td className="px-4 py-3 text-gray-700">
                       {dateOnly(tariff.effectiveFrom)}
-                      {tariff.effectiveTo ? ` â†’ ${dateOnly(tariff.effectiveTo)}` : " â†’ open"}
+                      {tariff.effectiveTo ? ` → ${dateOnly(tariff.effectiveTo)}` : " → open"}
                     </td>
                     <td className="px-4 py-3">
                       {tariff.isActive ? <Badge tone="ink">Active</Badge> : <Badge tone="muted">Inactive</Badge>}
@@ -179,7 +179,7 @@ export default function Tariffs() {
           <div className="flex justify-end gap-2">
             <button className={btnGhost} onClick={() => setShowCreate(false)}>Cancel</button>
             <button className={btnPrimary} disabled={busy || !form.name.trim() || !form.basePriceMwk} onClick={create}>
-              {busy ? "Creatingâ€¦" : "Create tariff"}
+              {busy ? "Creating…" : "Create tariff"}
             </button>
           </div>
         }
@@ -220,7 +220,7 @@ export default function Tariffs() {
               <select className={inputCls} value={form.operatorId} onChange={(e) => setForm({ ...form, operatorId: e.target.value })}>
                 <option value="">National (MACRA reference)</option>
                 {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} â€” {operatorOption.name}</option>
+                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
               </select>
             </Field>

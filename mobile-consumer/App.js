@@ -64,7 +64,7 @@ export default function App() {
   if (user === undefined) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.background }}>
-        <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.ink, fontWeight: "700" }}>Opening DPCRIS Consumerâ€¦</Text>
+        <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.ink, fontWeight: "700" }}>Opening DPCRIS Consumer...</Text>
         <StatusBar style="dark" />
       </View>
     );
@@ -81,15 +81,21 @@ export default function App() {
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <StatusBar style="dark" />
-      <View style={{ backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <View>
-            <Text style={{ fontFamily: "Inter_800ExtraBold", color: COLORS.ink, fontWeight: "800", fontSize: 16 }}>DPCRIS Consumer</Text>
-            <Text style={{ fontFamily: "Inter_400Regular", color: COLORS.textSecondary, fontSize: 12 }}>Karibu, {user.fullName.split(" ")[0]} Â· {user.email}</Text>
+      <StatusBar style="light" />
+      <View style={{ backgroundColor: COLORS.charcoal, borderBottomWidth: 3, borderBottomColor: COLORS.primary, paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontFamily: "Inter_800ExtraBold", color: COLORS.white, fontWeight: "800", fontSize: 17 }} numberOfLines={1}>DPCRIS Consumer</Text>
+            <Text style={{ fontFamily: "Inter_400Regular", color: COLORS.gray200, fontSize: 13 }} numberOfLines={1}>Karibu, {user.fullName.split(" ")[0]} · {user.email}</Text>
           </View>
-          <Pressable onPress={async () => { await clearSession(); setUser(null); }} hitSlop={8}>
-            <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.primaryDark, fontSize: 12, fontWeight: "700" }}>Sign out</Text>
+          <Pressable
+            onPress={async () => { await clearSession(); setUser(null); }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+            style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}
+          >
+            <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.white, fontSize: 13, fontWeight: "700" }}>Sign out</Text>
           </Pressable>
         </View>
       </View>
@@ -100,12 +106,30 @@ export default function App() {
         {tab === "complaints" && <ComplaintScreen user={user} initialTrackingId={complaintTrackingId} />}
       </View>
 
-      <View style={{ flexDirection: "row", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E3E3E3" }}>
+      <View style={{ flexDirection: "row", backgroundColor: COLORS.charcoal, borderTopWidth: 1.5, borderTopColor: COLORS.charcoal, paddingBottom: 16 }}>
         {TABS.map((tabItem) => {
           const active = tab === tabItem.key;
           return (
-            <Pressable key={tabItem.key} onPress={() => setTab(tabItem.key)} style={{ flex: 1, paddingVertical: 12, alignItems: "center" }}>
-              <Text style={{ fontFamily: "Inter_600SemiBold", fontWeight: active ? "800" : "600", color: active ? COLORS.primaryDark : COLORS.textSecondary, fontSize: 13 }}>
+            <Pressable
+              key={tabItem.key}
+              onPress={() => setTab(tabItem.key)}
+              accessibilityRole="tab"
+              accessibilityLabel={tabItem.label}
+              accessibilityState={{ selected: active }}
+              android_ripple={{ color: "rgba(255,255,255,0.15)" }}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 56,
+                paddingTop: 10,
+                paddingBottom: 4,
+                alignItems: "center",
+                justifyContent: "flex-start",
+                opacity: pressed ? 0.75 : 1,
+                backgroundColor: active ? "rgba(255,255,255,0.10)" : "transparent",
+              })}
+            >
+              <View style={{ position: "absolute", top: 0, left: "18%", right: "18%", height: 3, borderRadius: 2, backgroundColor: active ? COLORS.primary : "transparent" }} />
+              <Text style={{ fontFamily: active ? "Inter_700Bold" : "Inter_600SemiBold", fontWeight: active ? "800" : "600", color: active ? COLORS.white : COLORS.gray300, fontSize: 14 }}>
                 {tabItem.label}
               </Text>
             </Pressable>

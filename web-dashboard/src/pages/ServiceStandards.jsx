@@ -71,7 +71,7 @@ export default function ServiceStandards() {
         operatorId: form.operatorId || null,
         ruleConfig: { escalateAfterHoursOverdue: Number(form.escalateAfter || 24), autoTraceOnMinorDelay: true },
       });
-      setNotice(`Service standard â€œ${form.name}â€ created.`);
+      setNotice(`Service standard “${form.name}” created.`);
       setShowCreate(false);
       await load();
     } catch (err) {
@@ -111,7 +111,7 @@ export default function ServiceStandards() {
       {notice ? <p className="mb-4 rounded-xl border border-gray-300 bg-gray-100 px-4 py-3 text-sm text-gray-800">{notice}</p> : null}
 
       {loading ? (
-        <Spinner label="Loading service standardsâ€¦" />
+        <Spinner label="Loading service standards…" />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((rule) => (
@@ -123,10 +123,10 @@ export default function ServiceStandards() {
               <dl className="mt-3 space-y-1.5 text-sm">
                 <div className="flex justify-between"><dt className="text-gray-600">Scope</dt><dd>{operatorCodeFor(rule.operatorId)}</dd></div>
                 <div className="flex justify-between"><dt className="text-gray-600">Service</dt><dd>{prettyEnum(rule.serviceType)}</dd></div>
-                <div className="flex justify-between"><dt className="text-gray-600">Route zone</dt><dd>{rule.originZone} â†’ {rule.destinationZone}</dd></div>
+                <div className="flex justify-between"><dt className="text-gray-600">Route zone</dt><dd>{rule.originZone} → {rule.destinationZone}</dd></div>
                 <div className="flex justify-between"><dt className="text-gray-600">Max transit</dt><dd className="font-semibold">{rule.maxTransitHours}h</dd></div>
                 <div className="flex justify-between"><dt className="text-gray-600">AT_RISK at</dt><dd>{rule.atRiskThresholdPct}% of budget</dd></div>
-                <div className="flex justify-between"><dt className="text-gray-600">Escalate after</dt><dd>{rule.ruleConfig?.escalateAfterHoursOverdue ?? "â€”"}h overdue</dd></div>
+                <div className="flex justify-between"><dt className="text-gray-600">Escalate after</dt><dd>{rule.ruleConfig?.escalateAfterHoursOverdue ?? "—"}h overdue</dd></div>
               </dl>
               <button onClick={() => toggleActive(rule)} className="mt-3 text-xs font-semibold text-macra-redDark hover:underline">
                 {rule.isActive ? "Deactivate rule" : "Reactivate rule"}
@@ -145,7 +145,7 @@ export default function ServiceStandards() {
           <div className="flex justify-end gap-2">
             <button className={btnGhost} onClick={() => setShowCreate(false)}>Cancel</button>
             <button className={btnPrimary} disabled={busy || !form.name.trim() || !form.maxTransitHours} onClick={create}>
-              {busy ? "Creatingâ€¦" : "Create rule"}
+              {busy ? "Creating…" : "Create rule"}
             </button>
           </div>
         }
@@ -183,7 +183,7 @@ export default function ServiceStandards() {
               <select className={inputCls} value={form.operatorId} onChange={(e) => setForm({ ...form, operatorId: e.target.value })}>
                 <option value="">National (default)</option>
                 {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} â€” {operatorOption.name}</option>
+                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
               </select>
             </Field>

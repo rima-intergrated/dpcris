@@ -92,14 +92,14 @@ export default function OperatorApplicationForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 px-4 py-10">
+    <div className="min-h-screen bg-macra-charcoal px-4 py-10">
       <div className="mx-auto w-full max-w-2xl">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-black text-white">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-extrabold text-white" aria-hidden="true">
             D
           </span>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">Apply to operate in Malawi</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="mt-4 text-2xl font-bold text-white">Apply to operate in Malawi</h1>
+          <p className="mt-1 text-sm text-gray-300">
             Digital Postal and Courier Regulatory Information System · MACRA Malawi
           </p>
         </div>

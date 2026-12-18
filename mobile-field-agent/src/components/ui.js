@@ -11,7 +11,8 @@ export const COLORS = {
   redDeep: "#8F0002",
   ink: "#212121",
   white: "#FFFFFF",
-  background: "#F8F8F8",
+  charcoal: "#434343",
+  background: "#EEEEEE",
   surface: "#F1F1F1",
   surfaceStrong: "#EEEEEE",
   gray900: "#212121",
@@ -45,86 +46,103 @@ export const FONTS = {
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.background },
-  container: { padding: 16, gap: 12 },
-  title: { fontFamily: FONTS.extraBold, fontSize: 20, fontWeight: "800", color: COLORS.ink },
-  subtitle: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.textSecondary, lineHeight: 18 },
+  container: { padding: 16, gap: 12, paddingBottom: 32 },
+  title: { fontFamily: FONTS.extraBold, fontSize: 22, fontWeight: "800", color: COLORS.ink },
+  subtitle: { fontFamily: FONTS.regular, fontSize: 14, color: COLORS.textSecondary, lineHeight: 20 },
+  sectionTitle: { fontFamily: FONTS.bold, fontSize: 16, fontWeight: "700", color: COLORS.ink, marginBottom: 2 },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 14,
-    gap: 6,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
+    padding: 16,
+    gap: 8,
   },
-  label: { fontFamily: FONTS.semiBold, fontSize: 11, fontWeight: "600", letterSpacing: 0.6, color: COLORS.textSecondary, textTransform: "uppercase" },
+  label: { fontFamily: FONTS.semiBold, fontSize: 12, fontWeight: "600", letterSpacing: 0.5, color: COLORS.gray700, textTransform: "uppercase" },
   input: {
     fontFamily: FONTS.regular,
     backgroundColor: COLORS.white,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.borderStrong,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    // 16px minimum avoids iOS focus auto-zoom; minHeight 52 is glove-friendly.
+    minHeight: 52,
+    paddingVertical: 12,
+    fontSize: 16,
     color: COLORS.ink,
   },
-  inputError: { borderColor: COLORS.primary },
-  errorText: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.primaryDark },
+  inputError: { borderColor: COLORS.primaryDark, borderWidth: 2 },
+  errorText: { fontFamily: FONTS.semiBold, fontSize: 13, fontWeight: "600", color: COLORS.primaryDark },
   btn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    // primaryDark (#C40002) gives white text ~6.3:1 contrast outdoors vs ~4:1 on the bright brand red.
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 12,
+    minHeight: 52,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
     alignItems: "center",
     justifyContent: "center",
     flexDirection: "row",
     gap: 8,
   },
-  btnText: { fontFamily: FONTS.bold, color: COLORS.white, fontWeight: "700", fontSize: 15 },
-  btnDark: { backgroundColor: COLORS.gray800 },
-  btnGhost: { backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.borderStrong },
-  btnGhostText: { fontFamily: FONTS.bold, color: COLORS.ink, fontWeight: "700", fontSize: 14 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  btnText: { fontFamily: FONTS.bold, color: COLORS.white, fontWeight: "700", fontSize: 16 },
+  btnDark: { backgroundColor: COLORS.charcoal },
+  btnGhost: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.borderStrong },
+  btnGhostText: { fontFamily: FONTS.bold, color: COLORS.ink, fontWeight: "700", fontSize: 15 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: 999,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.borderStrong,
     backgroundColor: COLORS.white,
   },
-  chipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  chipText: { fontFamily: FONTS.semiBold, fontSize: 13, fontWeight: "600", color: COLORS.ink },
+  chipActive: { backgroundColor: COLORS.primaryDark, borderColor: COLORS.primaryDark },
+  chipText: { fontFamily: FONTS.semiBold, fontSize: 14, fontWeight: "600", color: COLORS.ink },
   chipTextActive: { fontFamily: FONTS.semiBold, color: COLORS.white },
   badge: {
     alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: COLORS.surface,
   },
-  badgeText: { fontFamily: FONTS.bold, fontSize: 11, fontWeight: "700", color: COLORS.ink },
-  bannerError: { backgroundColor: "rgba(254,0,2,0.08)", borderColor: "rgba(254,0,2,0.3)", borderWidth: 1, borderRadius: 10, padding: 12 },
-  bannerOk: { backgroundColor: COLORS.surface, borderColor: COLORS.gray300, borderWidth: 1, borderRadius: 10, padding: 12 },
-  bannerText: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.ink },
+  badgeText: { fontFamily: FONTS.bold, fontSize: 12, fontWeight: "700", color: COLORS.ink },
+  bannerError: { backgroundColor: "#FDECEC", borderColor: COLORS.primaryDark, borderWidth: 1.5, borderRadius: 12, padding: 14 },
+  bannerOk: { backgroundColor: COLORS.surface, borderColor: COLORS.gray400, borderWidth: 1.5, borderRadius: 12, padding: 14 },
+  bannerWarn: { backgroundColor: "#FFF4E5", borderColor: COLORS.primaryDark, borderWidth: 1.5, borderRadius: 12, padding: 14 },
+  bannerText: { fontFamily: FONTS.medium, fontSize: 14, lineHeight: 20, color: COLORS.ink },
 });
 
-export function Field({ label, error, children }) {
+export function Field({ label, error, required, children }) {
   return (
-    <View style={{ gap: 5 }}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={{ gap: 6 }}>
+      <Text style={styles.label}>
+        {label}
+        {required ? <Text style={{ color: COLORS.primaryDark }}> *</Text> : null}
+      </Text>
       {children}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? (
+        <Text style={styles.errorText} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-export function TextField({ label, error, ...props }) {
+export function TextField({ label, error, required, ...props }) {
   return (
-    <Field label={label} error={error}>
+    <Field label={label} error={error} required={required}>
       <TextInput
         style={[styles.input, error ? styles.inputError : null]}
-        placeholderTextColor={COLORS.textMuted}
+        placeholderTextColor={COLORS.gray500}
+        accessibilityLabel={label}
+        autoCorrect={false}
         {...props}
       />
     </Field>
@@ -136,6 +154,10 @@ export function PrimaryButton({ title, onPress, loading, dark, ghost, disabled }
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: Boolean(disabled || loading), busy: Boolean(loading) }}
+      android_ripple={!ghost ? { color: "rgba(255,255,255,0.25)" } : { color: "rgba(33,33,33,0.08)" }}
       style={({ pressed }) => [
         styles.btn,
         dark ? styles.btnDark : null,
@@ -159,7 +181,11 @@ export function ChipSelector({ options, value, onChange }) {
           <Pressable
             key={opt}
             onPress={() => onChange(opt)}
-            style={[styles.chip, active ? styles.chipActive : null]}
+            accessibilityRole="button"
+            accessibilityLabel={opt.replaceAll("_", " ")}
+            accessibilityState={{ selected: active }}
+            android_ripple={{ color: active ? "rgba(255,255,255,0.25)" : "rgba(33,33,33,0.08)", borderless: false }}
+            style={({ pressed }) => [styles.chip, active ? styles.chipActive : null, pressed && { opacity: 0.85 }]}
           >
             <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
               {opt.replaceAll("_", " ")}
@@ -172,17 +198,38 @@ export function ChipSelector({ options, value, onChange }) {
 }
 
 export function ConsentRow({ value, onChange }) {
+  const toggle = () => onChange(!value);
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+    <Pressable
+      onPress={toggle}
+      accessibilityRole="switch"
+      accessibilityLabel="Customer notification consent"
+      accessibilityState={{ checked: Boolean(value) }}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        minHeight: 52,
+        paddingVertical: 8,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
       <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: FONTS.semiBold, fontSize: 14, fontWeight: "600", color: COLORS.ink }}>
+        <Text style={{ fontFamily: FONTS.semiBold, fontSize: 15, fontWeight: "600", color: COLORS.ink }}>
           Customer notification consent
         </Text>
-        <Text style={{ fontFamily: FONTS.regular, fontSize: 12, color: COLORS.textSecondary }}>
-          SMS/WhatsApp/email alerts on arrival & collection (Data Protection Act, 2024)
+        <Text style={{ fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18, color: COLORS.textSecondary }}>
+          SMS/WhatsApp/email alerts on arrival &amp; collection (Data Protection Act, 2024)
         </Text>
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: COLORS.primary }} />
-    </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: COLORS.primaryDark, false: COLORS.gray300 }}
+        thumbColor={COLORS.white}
+        accessibilityLabel="Customer notification consent"
+      />
+    </Pressable>
   );
 }

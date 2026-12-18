@@ -4,6 +4,7 @@ import { api, apiErrorMessage } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { cx, dateTime, prettyEnum } from "../utils/format";
 import {
+  btnDanger,
   btnGhost,
   btnPrimary,
   cardCls,
@@ -71,7 +72,7 @@ export default function Guardrails() {
     try {
       if (actionFor.mode === "override") {
         const data = await api.post(`/guardrails/actions/${actionFor.item._id}/override`, { reason: reason.trim() });
-        setNotice(`Override recorded for ${data.guardrailAction.ruleKey} â€” the original automated reasoning remains on record.`);
+        setNotice(`Override recorded for ${data.guardrailAction.ruleKey} — the original automated reasoning remains on record.`);
       } else {
         await api.post(`/guardrails/actions/${actionFor.item._id}/resolve`, { notes: reason.trim() || undefined });
         setNotice(`Guardrail ${actionFor.item.ruleKey} marked resolved.`);
@@ -90,7 +91,7 @@ export default function Guardrails() {
     <>
       <PageHeader
         title="Explainable AI Guardrails"
-        subtitle="Every automated regulatory action is logged with human-readable reasoning. MACRA officers may override an action â€” the override itself is permanently audited."
+        subtitle="Every automated regulatory action is logged with human-readable reasoning. MACRA officers may override an action — the override itself is permanently audited."
         actions={
           <button onClick={() => load(pagination.page)} className={btnGhost} disabled={loading}>
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Refresh
@@ -133,7 +134,7 @@ export default function Guardrails() {
               <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
                 <option value="">All operators</option>
                 {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} â€” {operatorOption.name}</option>
+                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
               </select>
             </Field>
@@ -143,7 +144,7 @@ export default function Guardrails() {
       </div>
 
       {loading ? (
-        <Spinner label="Loading guardrail actionsâ€¦" />
+        <Spinner label="Loading guardrail actions…" />
       ) : (
         <div className="space-y-3">
           {items.map((guardrailAction) => {
@@ -160,18 +161,18 @@ export default function Guardrails() {
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-gray-800">{guardrailAction.triggerReason}</p>
                     <p className="mt-1.5 text-xs text-gray-600">
-                      Action taken: <strong className="text-gray-800">{prettyEnum(guardrailAction.actionTaken)}</strong> Â·{" "}
+                      Action taken: <strong className="text-gray-800">{prettyEnum(guardrailAction.actionTaken)}</strong> ·{" "}
                       {guardrailAction.parcelId?.trackingId ? (
                         <span className="font-medium text-macra-redDark">{guardrailAction.parcelId.trackingId}</span>
                       ) : (
                         "No parcel"
                       )}{" "}
-                      Â· {guardrailAction.operatorId?.code || "â€”"} Â· {dateTime(guardrailAction.createdAt)}
+                      · {guardrailAction.operatorId?.code || "—"} · {dateTime(guardrailAction.createdAt)}
                     </p>
                     {guardrailAction.humanOverride ? (
                       <div className="mt-2 rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-xs text-gray-800">
                         <strong>Human override</strong> by {guardrailAction.overriddenById?.email || "MACRA officer"} on{" "}
-                        {dateTime(guardrailAction.overriddenAt)}: â€œ{guardrailAction.overrideReason}â€
+                        {dateTime(guardrailAction.overriddenAt)}: “{guardrailAction.overrideReason}”
                       </div>
                     ) : null}
                   </div>
@@ -179,27 +180,29 @@ export default function Guardrails() {
                     {isMacra && guardrailAction.status === "TRIGGERED" ? (
                       <>
                         <button
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-macra-red px-3 py-1.5 text-xs font-bold text-white hover:bg-macra-redDark"
+                          className={btnDanger}
                           onClick={() => {
                             setActionFor({ item: guardrailAction, mode: "override" });
                             setReason("");
                           }}
                         >
-                          <ShieldAlert size={14} /> Human Override
+                          <ShieldAlert size={14} aria-hidden="true" /> Human Override
                         </button>
                         <button
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-50"
+                          className={btnGhost}
                           onClick={() => {
                             setActionFor({ item: guardrailAction, mode: "resolve" });
                             setReason("");
                           }}
                         >
-                          <CheckCircle2 size={14} /> Mark resolved
+                          <CheckCircle2 size={14} aria-hidden="true" /> Mark resolved
                         </button>
                       </>
                     ) : null}
                     <button
-                      className="text-xs font-semibold text-macra-redDark hover:underline"
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-macra-redDark underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2"
+                      aria-expanded={isExpanded}
+                      aria-controls={`guardrail-${guardrailAction._id}-data`}
                       onClick={() => setExpanded(isExpanded ? null : guardrailAction._id)}
                     >
                       {isExpanded ? "Hide trigger data" : "Show trigger data"}
@@ -207,7 +210,7 @@ export default function Guardrails() {
                   </div>
                 </div>
                 {isExpanded ? (
-                  <div className="mt-3">
+                  <div id={`guardrail-${guardrailAction._id}-data`} className="mt-3">
                     <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">Rule inputs (snapshot)</p>
                     <JsonView data={guardrailAction.triggerSnapshot ?? {}} />
                   </div>
@@ -222,7 +225,7 @@ export default function Guardrails() {
           )}
 
           <div className="flex items-center justify-between text-sm text-gray-700">
-            <span>Page {pagination.page} of {pagination.totalPages} Â· {pagination.total} actions</span>
+            <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} actions</span>
             <div className="flex gap-2">
               <button className={btnGhost} disabled={pagination.page <= 1} onClick={() => load(pagination.page - 1)}>Prev</button>
               <button className={btnGhost} disabled={pagination.page >= pagination.totalPages} onClick={() => load(pagination.page + 1)}>Next</button>
@@ -234,16 +237,16 @@ export default function Guardrails() {
       <Modal
         open={Boolean(actionFor)}
         onClose={() => setActionFor(null)}
-        title={actionFor?.mode === "override" ? "Human Override â€” Guardrail Action" : "Resolve Guardrail Action"}
+        title={actionFor?.mode === "override" ? "Human Override — Guardrail Action" : "Resolve Guardrail Action"}
         footer={
           <div className="flex flex-wrap justify-end gap-2">
             <button className={btnGhost} onClick={() => setActionFor(null)}>Cancel</button>
             <button
-              className={actionFor?.mode === "override" ? "inline-flex items-center gap-2 rounded-lg bg-macra-red px-4 py-2 text-sm font-semibold text-white hover:bg-macra-redDark disabled:opacity-60" : btnPrimary}
+              className={actionFor?.mode === "override" ? btnDanger : btnPrimary}
               disabled={submitting || (actionFor?.mode === "override" && reason.trim().length < 5)}
               onClick={submitAction}
             >
-              {submitting ? "Recordingâ€¦" : actionFor?.mode === "override" ? "Record override" : "Mark resolved"}
+              {submitting ? "Recording…" : actionFor?.mode === "override" ? "Record override" : "Mark resolved"}
             </button>
           </div>
         }
@@ -253,7 +256,7 @@ export default function Guardrails() {
             <div className="rounded-lg bg-gray-50 px-3 py-2.5 text-sm">
               <span className="font-bold text-gray-900">{actionFor.item.ruleKey}</span>{" "}
               <SeverityBadge severity={actionFor.item.severity} />{" "}
-              <span className="text-gray-700">for {actionFor.item.parcelId?.trackingId || "â€”"}</span>
+              <span className="text-gray-700">for {actionFor.item.parcelId?.trackingId || "—"}</span>
               <p className="mt-1 text-xs text-gray-700">{actionFor.item.triggerReason}</p>
             </div>
             {actionFor.mode === "override" ? (
@@ -262,13 +265,18 @@ export default function Guardrails() {
                   You are about to stand down this automated action as <strong>{user?.email}</strong>. The original
                   automated reasoning stays on record; your override and reason are written to the immutable audit log.
                 </p>
-                <Field label="Override reason (required)" hint="Minimum 5 characters. Be specific â€” e.guardrailAction. evidence reviewed, carrier explanation.">
+                <Field
+                  label="Override reason (required)"
+                  id="guardrail-override-reason"
+                  required
+                  hint={`Minimum 5 characters — be specific (e.g. evidence reviewed, carrier explanation). Currently ${reason.trim().length} character${reason.trim().length === 1 ? "" : "s"}.`}
+                >
                   <textarea
                     className={inputCls}
                     rows={4}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder="e.guardrailAction. Reviewed depot CCTV and carrier trace; delay was caused by flooding on the M1, parcel delivered same day."
+                    placeholder="e.g. Reviewed depot CCTV and carrier trace; delay was caused by flooding on the M1, parcel delivered same day."
                   />
                 </Field>
               </>
@@ -279,7 +287,7 @@ export default function Guardrails() {
                   rows={3}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.guardrailAction. Operator provided proof of delivery; trace closed."
+                  placeholder="e.g. Operator provided proof of delivery; trace closed."
                 />
               </Field>
             )}

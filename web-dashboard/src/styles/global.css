@@ -13,8 +13,11 @@ html {
 }
 
 body {
-  @apply bg-gray-50 text-gray-800 antialiased;
+  /* Gray-100 page ground: white cards read as raised surfaces, not a blank page. */
+  @apply bg-gray-100 text-gray-800 antialiased;
   font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* Standalone PWA: keep content clear of the home indicator. */
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* Every control inherits Inter (Tailwind preflight already does this; kept explicit). */
@@ -23,6 +26,32 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+/* Consistent, visible keyboard focus everywhere. Elements with their own
+   ring utilities (inputs) win via class specificity; plain buttons, links,
+   tabs and chips get this fallback instead of relying on UA defaults. */
+:focus-visible {
+  outline: 2px solid #c40002;
+  outline-offset: 2px;
+}
+
+/* Reduced motion: no smooth scrolling, no persistent spin/pulse animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 /* Slim scrollbars for the command-centre chrome */
@@ -37,13 +66,18 @@ textarea {
 *::-webkit-scrollbar-track {
   background: transparent;
 }
-
-.recharts-wrapper :focus {
-  outline: none;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(33, 33, 33, 0.25) transparent;
 }
 
-/* Charts render text in Inter too */
+/* Charts render text in Inter too; keep a visible focus indicator on
+   keyboard-focusable chart elements (previously removed entirely). */
 .recharts-wrapper,
 .recharts-wrapper text {
   font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+.recharts-wrapper :focus-visible {
+  outline: 2px solid #c40002;
+  outline-offset: 2px;
 }

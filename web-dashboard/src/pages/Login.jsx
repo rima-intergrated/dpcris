@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, apiErrorMessage } from "../services/api";
 import { btnPrimary, cardCls, Field, inputCls } from "../components/ui";
@@ -18,8 +18,11 @@ export default function Login() {
   const location = useLocation();
   const from = location.state?.from?.pathname || "/";
 
-  const [email, setEmail] = useState("officer@macra.mw");
-  const [password, setPassword] = useState("Password123!");
+  // Seeded demo credentials are pre-filled only in dev builds.
+  const isDev = import.meta.env.DEV;
+  const [email, setEmail] = useState(isDev ? "officer@macra.mw" : "");
+  const [password, setPassword] = useState(isDev ? "Password123!" : "");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mfa, setMfa] = useState(null); // { userId, devCode, expiresAt }
@@ -81,14 +84,14 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-macra-charcoal px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-black text-white">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-extrabold text-white" aria-hidden="true">
             D
           </span>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">DPCRIS Command Centre</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="mt-4 text-2xl font-bold text-white">DPCRIS Command Centre</h1>
+          <p className="mt-1 text-sm text-gray-300">
             Digital Postal and Courier Regulatory Information System · MACRA Malawi
           </p>
         </div>
@@ -116,7 +119,7 @@ export default function Login() {
                 </div>
               </Field>
               {notice ? (
-                <p className="rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-800">{notice}</p>
+                <p role="status" className="rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-800">{notice}</p>
               ) : null}
               {devResetLink ? (
                 <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">
@@ -125,7 +128,7 @@ export default function Login() {
                 </p>
               ) : null}
               {error ? (
-                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+                <p role="alert" className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
               ) : null}
               <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -153,24 +156,34 @@ export default function Login() {
                     required
                     autoComplete="username"
                     placeholder="officer@macra.mw"
+                    autoFocus
                   />
                 </div>
               </Field>
-              <Field label="Password">
+              <Field label="Password" required>
                 <div className="relative">
-                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                   <input
-                    className={cx(inputCls, "pl-9")}
-                    type="password"
+                    className={cx(inputCls, "pl-9 pr-12")}
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoComplete="current-password"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark"
+                  >
+                    {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                  </button>
                 </div>
               </Field>
               {error ? (
-                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+                <p role="alert" className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
               ) : null}
               <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -183,24 +196,26 @@ export default function Login() {
               >
                 Forgot password?
               </button>
-              <div className="rounded-lg bg-gray-50 px-3 py-3 text-xs text-gray-700">
-                <p className="font-semibold text-gray-900">Demo accounts (password: Password123!)</p>
-                <ul className="mt-1 space-y-1">
-                  {DEMO_ACCOUNTS.map((acc) => (
-                    <li key={acc.email}>
-                      <button
-                        type="button"
-                        className="font-medium text-macra-redDark underline-offset-2 hover:underline"
-                        onClick={() => setEmail(acc.email)}
-                      >
-                        {acc.label}
-                      </button>{" "}
-                      — {acc.email}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-gray-600">MACRA accounts complete a simulated MFA step after password login.</p>
-              </div>
+              {isDev ? (
+                <div className="rounded-lg bg-gray-50 px-3 py-3 text-xs text-gray-700">
+                  <p className="font-semibold text-gray-900">Demo accounts (password: Password123!)</p>
+                  <ul className="mt-1 space-y-1">
+                    {DEMO_ACCOUNTS.map((acc) => (
+                      <li key={acc.email}>
+                        <button
+                          type="button"
+                          className="inline-flex min-h-11 items-center font-medium text-macra-redDark underline-offset-2 hover:underline"
+                          onClick={() => setEmail(acc.email)}
+                        >
+                          {acc.label}
+                        </button>{" "}
+                        — {acc.email}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-gray-600">MACRA accounts complete a simulated MFA step after password login.</p>
+                </div>
+              ) : null}
             </form>
           ) : (
             <form onSubmit={onVerifyMfa} className="space-y-4">
@@ -217,7 +232,7 @@ export default function Login() {
                   Development mode — your code is <strong>{mfa.devCode}</strong> (pre-filled).
                 </p>
               ) : null}
-              <Field label="6-digit MFA code">
+              <Field label="6-digit MFA code" id="login-mfa-code" required>
                 <input
                   className={cx(inputCls, "text-center text-lg tracking-[0.4em]")}
                   inputMode="numeric"
@@ -226,10 +241,11 @@ export default function Login() {
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                   required
                   autoComplete="one-time-code"
+                  autoFocus
                 />
               </Field>
               {error ? (
-                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+                <p role="alert" className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
               ) : null}
               <button type="submit" disabled={busy || code.length !== 6} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -249,11 +265,11 @@ export default function Login() {
             </form>
           )}
         </div>
-        <p className="mt-4 text-center text-xs text-gray-500">
+        <p className="mt-4 text-center text-xs leading-relaxed text-gray-300">
           Authorised MACRA & operator personnel only. All access is logged to the immutable audit trail.
           <br />
           Tracking a parcel as a consumer?{" "}
-          <a href="/consumer/track" className="font-semibold text-macra-redDark underline">
+          <a href="/consumer/track" className="font-semibold text-white underline decoration-macra-red decoration-2 underline-offset-4">
             Open the consumer portal
           </a>
         </p>

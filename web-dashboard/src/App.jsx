@@ -1,9 +1,12 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import SetPassword from "./pages/SetPassword";
-import Dashboard from "./pages/Dashboard";
+// Dashboard pulls in Recharts; lazy-loading keeps its parse cost off the
+// consumer PWA's first load (and off every other route's initial bundle).
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 import Operators from "./pages/Operators";
 import Users from "./pages/Users";
 import OperatorApplications from "./pages/OperatorApplications";
@@ -74,7 +77,20 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<Dashboard />} />
+          <Route
+            index
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-[50vh] items-center justify-center">
+                    <Spinner label="Loading command overview…" />
+                  </div>
+                }
+              >
+                <Dashboard />
+              </Suspense>
+            }
+          />
           <Route path="operators" element={<Operators />} />
           <Route path="users" element={<Users />} />
           <Route path="operator-applications" element={<OperatorApplications />} />

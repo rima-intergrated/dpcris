@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { StatusBar } from "expo-status-bar";
 import {
@@ -20,7 +20,7 @@ import QueueScreen from "./src/screens/QueueScreen";
 import ScanScreen from "./src/screens/ScanScreen";
 import ParcelsScreen from "./src/screens/ParcelsScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
-import { COLORS } from "./src/components/ui";
+import { COLORS, FONTS } from "./src/components/ui";
 
 const TABS = [
   { key: "capture", label: "Capture" },
@@ -44,7 +44,9 @@ export default function App() {
   const [tab, setTab] = useState("capture");
   const [queueCount, setQueueCount] = useState(0);
   const [online, setOnline] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [queueSignal, setQueueSignal] = useState(0);
+  const syncingRef = useRef(false);
 
   const refreshQueue = useCallback(async () => {
     try {
@@ -54,6 +56,19 @@ export default function App() {
     }
     setQueueSignal((n) => n + 1);
   }, []);
+
+  const runSync = useCallback(async () => {
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    try {
+      await syncPending().catch(() => {});
+    } finally {
+      syncingRef.current = false;
+      setSyncing(false);
+      await refreshQueue();
+    }
+  }, [refreshQueue]);
 
   useEffect(() => {
     (async () => {
@@ -76,21 +91,34 @@ export default function App() {
       const isOnline = Boolean(state.isConnected && state.isInternetReachable !== false);
       setOnline(isOnline);
       if (isOnline && agent) {
-        await syncPending().catch(() => {});
-        await refreshQueue();
+        await runSync();
       }
     });
     return unsub;
-  }, [agent, refreshQueue]);
+  }, [agent, runSync]);
+
+  const handleSignOut = useCallback(async () => {
+    await clearIdBlocks().catch(() => {});
+    await clearSession();
+    setAgent(null);
+    setTab("capture");
+  }, []);
 
   if (!fontsLoaded && !fontError) {
-    return <View style={{ flex: 1, backgroundColor: COLORS.background }} />;
+    return (
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: COLORS.background }}>
+        <ActivityIndicator color={COLORS.primaryDark} size="large" />
+        <Text style={{ fontFamily: FONTS.semiBold, color: COLORS.textSecondary, fontSize: 14 }}>Opening DPCRIS Field Agent...</Text>
+        <StatusBar style="dark" />
+      </View>
+    );
   }
 
   if (agent === undefined) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: COLORS.background }}>
-        <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.ink, fontWeight: "700" }}>Opening DPCRIS Field Agentâ€¦</Text>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: COLORS.background }}>
+        <ActivityIndicator color={COLORS.primaryDark} size="large" />
+        <Text style={{ fontFamily: FONTS.bold, color: COLORS.ink, fontWeight: "700", fontSize: 15 }}>Opening DPCRIS Field Agent...</Text>
         <StatusBar style="dark" />
       </View>
     );
@@ -100,55 +128,112 @@ export default function App() {
     return (
       <>
         <LoginScreen onLoggedIn={(user) => { setAgent(user); refreshQueue(); }} />
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
       </>
     );
   }
 
+  const statusLabel = syncing
+    ? "SYNCING..."
+    : online
+      ? "ONLINE"
+      : queueCount > 0
+        ? `OFFLINE - ${queueCount} IN QUEUE`
+        : "OFFLINE";
+  const statusBg = online || syncing ? COLORS.ink : COLORS.primary;
+  const statusTextColor = COLORS.white;
+
+  // Screens stay mounted (hidden) so an in-progress capture/scan is never lost
+  // when the agent taps another tab to check the queue mid-form.
+  const screenStyle = (key) => ({
+    flex: 1,
+    display: tab === key ? "flex" : "none",
+  });
+
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <StatusBar style="dark" />
-      <View style={{ backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingHorizontal: 16, paddingTop: 44, paddingBottom: 12 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <View>
-            <Text style={{ fontFamily: "Inter_800ExtraBold", color: COLORS.ink, fontWeight: "800", fontSize: 16 }}>DPCRIS Field Agent</Text>
-            <Text style={{ fontFamily: "Inter_400Regular", color: COLORS.textSecondary, fontSize: 12 }}>{agent.fullName} Â· {agent.email}</Text>
-          </View>
-          <View style={{ alignItems: "flex-end", gap: 4 }}>
-            <Text style={{ fontFamily: "Inter_700Bold", color: online ? COLORS.gray700 : COLORS.primaryDark, fontSize: 12, fontWeight: "700" }}>
-              {online ? "â— Online" : "â— Offline â€” queueing"}
+      <StatusBar style="light" />
+      <View style={{ backgroundColor: COLORS.charcoal, borderBottomWidth: 3, borderBottomColor: COLORS.primary, paddingHorizontal: 16, paddingTop: 48, paddingBottom: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontFamily: FONTS.extraBold, color: COLORS.white, fontWeight: "800", fontSize: 17 }} numberOfLines={1}>
+              DPCRIS Field Agent
             </Text>
-            <Pressable
-              onPress={async () => { await clearIdBlocks().catch(() => {}); await clearSession(); setAgent(null); }}
-              hitSlop={8}
-            >
-              <Text style={{ fontFamily: "Inter_700Bold", color: COLORS.primaryDark, fontSize: 12, fontWeight: "700" }}>Sign out</Text>
-            </Pressable>
+            <Text style={{ fontFamily: FONTS.regular, color: COLORS.gray200, fontSize: 13 }} numberOfLines={1}>
+              {agent.fullName} · {agent.email}
+            </Text>
+          </View>
+          <View
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={`Connection status: ${statusLabel.toLowerCase()}`}
+            style={{ backgroundColor: statusBg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, flexDirection: "row", alignItems: "center", gap: 6 }}
+          >
+            {syncing ? <ActivityIndicator size="small" color={COLORS.white} /> : null}
+            <Text style={{ fontFamily: FONTS.bold, color: statusTextColor, fontSize: 12, fontWeight: "700", letterSpacing: 0.4 }}>
+              {statusLabel}
+            </Text>
           </View>
         </View>
       </View>
 
       <View style={{ flex: 1 }}>
-        {tab === "capture" && <CaptureScreen onQueued={refreshQueue} />}
-        {tab === "scan" && <ScanScreen onQueued={refreshQueue} />}
-        {tab === "queue" && <QueueScreen refreshSignal={queueSignal} />}
-        {tab === "parcels" && <ParcelsScreen />}
-        {tab === "profile" && <ProfileScreen />}
+        <View style={screenStyle("capture")}>
+          <CaptureScreen onQueued={refreshQueue} />
+        </View>
+        <View style={screenStyle("scan")}>
+          <ScanScreen onQueued={refreshQueue} active={tab === "scan"} />
+        </View>
+        <View style={screenStyle("queue")}>
+          <QueueScreen refreshSignal={queueSignal} />
+        </View>
+        <View style={screenStyle("parcels")}>
+          <ParcelsScreen />
+        </View>
+        <View style={screenStyle("profile")}>
+          <ProfileScreen onSignOut={handleSignOut} />
+        </View>
       </View>
 
-      <View style={{ flexDirection: "row", backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#E3E3E3" }}>
+      <View
+        accessibilityRole="tablist"
+        style={{ flexDirection: "row", backgroundColor: COLORS.charcoal, borderTopWidth: 1.5, borderTopColor: COLORS.charcoal, paddingBottom: 16 }}
+      >
         {TABS.map((tabItem) => {
           const active = tab === tabItem.key;
+          const isQueue = tabItem.key === "queue";
           return (
             <Pressable
               key={tabItem.key}
               onPress={() => setTab(tabItem.key)}
-              style={{ flex: 1, paddingVertical: 12, alignItems: "center" }}
+              accessibilityRole="tab"
+              accessibilityLabel={isQueue && queueCount > 0 ? `Queue, ${queueCount} pending` : tabItem.label}
+              accessibilityState={{ selected: active }}
+              android_ripple={{ color: "rgba(255,255,255,0.15)" }}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 56,
+                paddingTop: 10,
+                paddingBottom: 4,
+                alignItems: "center",
+                justifyContent: "flex-start",
+                opacity: pressed ? 0.75 : 1,
+                backgroundColor: active ? "rgba(255,255,255,0.10)" : "transparent",
+              })}
             >
-              <Text style={{ fontFamily: "Inter_600SemiBold", fontWeight: active ? "800" : "600", color: active ? COLORS.primaryDark : COLORS.textSecondary, fontSize: 13 }}>
-                {tabItem.label}
-                {tabItem.key === "queue" && queueCount > 0 ? ` (${queueCount})` : ""}
-              </Text>
+              <View style={{ position: "absolute", top: 0, left: "18%", right: "18%", height: 3, borderRadius: 2, backgroundColor: active ? COLORS.primary : "transparent" }} />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                <Text style={{ fontFamily: active ? FONTS.bold : FONTS.semiBold, fontWeight: active ? "800" : "600", color: active ? COLORS.white : COLORS.gray300, fontSize: 14 }}>
+                  {tabItem.label}
+                </Text>
+                {isQueue && queueCount > 0 ? (
+                  <View
+                    accessibilityLabel={`${queueCount} pending`}
+                    style={{ minWidth: 22, height: 22, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 }}
+                  >
+                    <Text style={{ fontFamily: FONTS.bold, color: COLORS.white, fontSize: 12, fontWeight: "700" }}>{queueCount}</Text>
+                  </View>
+                ) : null}
+              </View>
             </Pressable>
           );
         })}
@@ -156,4 +241,3 @@ export default function App() {
     </View>
   );
 }
-

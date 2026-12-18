@@ -3,7 +3,7 @@ import { LogOut } from "lucide-react";
 import { consumerLogout } from "../services/consumerApi";
 import ConsumerAuthForm from "./ConsumerAuthForm";
 import { btnGhost, cardCls } from "../components/ui";
-import { cx, prettyEnum } from "../utils/format";
+import { cx } from "../utils/format";
 
 export default function AccountPage() {
   const { user, setUser } = useOutletContext();
@@ -25,11 +25,10 @@ export default function AccountPage() {
   return (
     <div className="space-y-4">
       <h2 className="text-xl font-extrabold text-gray-900">Your account</h2>
-      <div className={cx(cardCls, "space-y-2 p-5")}>
+      <div className={cx(cardCls, "space-y-2 p-4 sm:p-5")}>
         <p className="font-extrabold text-gray-900">{user.fullName}</p>
-        <p className="text-sm text-gray-600">{user.email}</p>
+        <p className="break-all text-sm text-gray-600">{user.email}</p>
         {user.phone ? <p className="text-sm text-gray-600">{user.phone}</p> : null}
-        <p className="text-xs uppercase tracking-wide text-gray-500">{prettyEnum(user.role)}</p>
         <button
           type="button"
           className={cx(btnGhost, "mt-2 justify-center")}

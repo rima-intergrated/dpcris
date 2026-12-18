@@ -101,7 +101,7 @@ export default function AuditLogs() {
               <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
                 <option value="">All operators</option>
                 {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} â€” {operatorOption.name}</option>
+                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
               </select>
             </Field>
@@ -113,7 +113,7 @@ export default function AuditLogs() {
               className={inputCls}
               value={filters.entityType}
               onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, entityType: e.target.value }))}
-              placeholder="Parcel, Complaint, Tariffâ€¦"
+              placeholder="Parcel, Complaint, Tariff…"
               onKeyDown={(e) => e.key === "Enter" && load(1)}
             />
           </Field>
@@ -122,7 +122,7 @@ export default function AuditLogs() {
       </div>
 
       {loading ? (
-        <Spinner label="Loading audit trailâ€¦" />
+        <Spinner label="Loading audit trail…" />
       ) : (
         <div className={cx(cardCls, "overflow-hidden")}>
           <div className="overflow-x-auto">
@@ -152,7 +152,7 @@ export default function AuditLogs() {
                         {log.actorLabel ? <span className="block text-[11px] text-gray-400">{log.actorLabel}</span> : null}
                       </td>
                       <td className="px-4 py-3 text-gray-700">
-                        {log.entityType || "â€”"}
+                        {log.entityType || "—"}
                         {log.entityId ? <span className="block max-w-44 truncate text-[11px] text-gray-400">{log.entityId}</span> : null}
                       </td>
                       <td className="max-w-md px-4 py-3 text-gray-800">{log.summary}</td>
@@ -175,7 +175,7 @@ export default function AuditLogs() {
                             </div>
                           </div>
                           <p className="mt-2 text-[11px] text-gray-400">
-                            IP {log.ipAddress || "â€”"} Â· Request {log.requestId || "â€”"} Â· Operator {log.operatorId ? String(log.operatorId).slice(-6) : "â€” (MACRA/system)"}
+                            IP {log.ipAddress || "—"} · Request {log.requestId || "—"} · Operator {log.operatorId ? String(log.operatorId).slice(-6) : "— (MACRA/system)"}
                           </p>
                         </td>
                       </tr>
@@ -193,7 +193,7 @@ export default function AuditLogs() {
             </table>
           </div>
           <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm text-gray-700">
-            <span>Page {pagination.page} of {pagination.totalPages} Â· {num(pagination.total)} entries</span>
+            <span>Page {pagination.page} of {pagination.totalPages} · {num(pagination.total)} entries</span>
             <div className="flex gap-2">
               <button className={btnGhost} disabled={pagination.page <= 1} onClick={() => load(pagination.page - 1)}>
                 <ChevronLeft size={16} /> Prev

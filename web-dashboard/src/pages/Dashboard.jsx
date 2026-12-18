@@ -33,6 +33,7 @@ import { cx, dateTime, mwkCompact, num, pct, prettyEnum, timeAgo } from "../util
 import {
   btnGhost,
   cardCls,
+  inputCls,
   ComplaintStatusBadge,
   ErrorBanner,
   LicenseBadge,
@@ -126,7 +127,7 @@ export default function Dashboard() {
         actions={
           <>
             <select
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
+              className={cx(inputCls, "w-auto font-medium")}
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
               aria-label="Period"
@@ -137,6 +138,7 @@ export default function Dashboard() {
             </select>
             <button
               onClick={() => setLive((v) => !v)}
+              aria-pressed={live}
               className={cx(btnGhost, live && "border-macra-red bg-macra-red/10 text-macra-redDark")}
               title={live ? "Pause live polling" : "Resume live polling (every 15s)"}
             >
@@ -224,7 +226,7 @@ export default function Dashboard() {
           <div className="grid gap-4 xl:grid-cols-3">
             <div className={cx(cardCls, "p-4 xl:col-span-2")}>
               <h3 className="text-sm font-bold text-gray-900">Parcel volume — last {summary.periodDays} days</h3>
-              <div className="mt-3 h-64">
+              <div className="mt-3 h-64" role="img" aria-label={`Area chart of parcels registered per day over the last ${summary.periodDays} days. Use the parcel and operator tables below for exact values.`}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={summary.charts.volumeByDay} margin={{ top: 5, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E3E3E3" />
@@ -244,7 +246,11 @@ export default function Dashboard() {
             <div className={cx(cardCls, "p-4")}>
               <h3 className="text-sm font-bold text-gray-900">SLA outcomes</h3>
               {slaPieData.length ? (
-                <div className="mt-3 h-64">
+                <div
+                  className="mt-3 h-64"
+                  role="img"
+                  aria-label={`SLA outcomes chart: ${slaPieData.map((entry) => `${prettyEnum(entry.key)} ${num(entry.value)}`).join(", ")}.`}
+                >
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={slaPieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={2}>
@@ -267,7 +273,7 @@ export default function Dashboard() {
           <div className="grid gap-4 xl:grid-cols-3">
             <div className={cx(cardCls, "p-4")}>
               <h3 className="text-sm font-bold text-gray-900">Volume by destination district</h3>
-              <div className="mt-3 h-60">
+              <div className="mt-3 h-60" role="img" aria-label="Bar chart of parcel volume by destination district. Exact district values are in the operator performance table below.">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={summary.charts.parcelsByDestinationDistrict} layout="vertical" margin={{ left: 8, right: 16 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E3E3E3" />
@@ -282,7 +288,7 @@ export default function Dashboard() {
 
             <div className={cx(cardCls, "p-4")}>
               <h3 className="text-sm font-bold text-gray-900">Revenue by operator (MWK)</h3>
-              <div className="mt-3 h-60">
+              <div className="mt-3 h-60" role="img" aria-label="Bar chart of gross tariffs and regulatory fees by operator in MWK. Exact values are in the operator performance table below.">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={summary.operatorPerformance} margin={{ bottom: 24 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E3E3E3" />
@@ -410,7 +416,7 @@ export default function Dashboard() {
                       </p>
                     </li>
                   ))}
-                  {!summary.recent.guardrails.length && <li className="text-sm text-gray-600">No triggered guardrails. 🎉</li>}
+                  {!summary.recent.guardrails.length && <li className="text-sm text-gray-600">No triggered guardrails right now.</li>}
                 </ul>
               </div>
 

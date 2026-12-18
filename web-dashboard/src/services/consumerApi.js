@@ -52,6 +52,11 @@ export function setTrackingToken(token) {
   if (token) localStorage.setItem(TRACKING_TOKEN_KEY, token);
 }
 
+/** Clear only the parcel tracking token (consumer account session is kept). */
+export function clearTrackingToken() {
+  localStorage.removeItem(TRACKING_TOKEN_KEY);
+}
+
 /** Header block for parcel-scoped tracking-token requests. */
 export function trackingTokenAuth(token) {
   return { headers: { Authorization: `Bearer ${token}` }, trackingTokenUsed: true };

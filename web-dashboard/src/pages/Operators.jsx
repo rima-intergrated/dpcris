@@ -286,7 +286,7 @@ export default function Operators() {
             {hasRole("MACRA_ADMIN", "MACRA_OFFICER") ? (
             <button onClick={triggerSync} disabled={syncing} className={btnGhost}>
               <RefreshCw size={16} className={syncing ? "animate-spin" : ""} />
-              {syncing ? "Syncingâ€¦" : "Sync licences (mock)"}
+              {syncing ? "Syncing…" : "Sync licences (mock)"}
             </button>
             ) : null}
           </>
@@ -320,7 +320,7 @@ export default function Operators() {
       </div>
 
       {loading ? (
-        <Spinner label="Loading operator complianceâ€¦" />
+        <Spinner label="Loading operator compliance…" />
       ) : (
         <div className={cx(cardCls, "overflow-hidden")}>
           <div className="overflow-x-auto">
@@ -342,8 +342,18 @@ export default function Operators() {
                 {filtered.map((operatorRow) => (
                   <Fragment key={operatorRow.operatorId}>
                     <tr
-                      className="cursor-pointer border-b border-gray-100 hover:bg-gray-50"
+                      className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-redDark"
+                      tabIndex={0}
+                      role="button"
+                      aria-expanded={expanded === operatorRow.operatorId}
+                      aria-label={`Toggle details for operator ${operatorRow.code}`}
                       onClick={() => toggleDetail(operatorRow)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleDetail(operatorRow);
+                        }
+                      }}
                     >
                       <td className="px-4 py-3">
                         <span className="font-bold text-gray-900">{operatorRow.code}</span>
@@ -361,7 +371,7 @@ export default function Operators() {
                           {pct(operatorRow.slaComplianceRate)}
                         </span>
                         <span className="block text-[11px] text-gray-400">
-                          {operatorRow.onTime}âœ“ Â· {operatorRow.atRisk}! Â· {operatorRow.delayed}âœ•
+                          {operatorRow.onTime}✓ · {operatorRow.atRisk}! · {operatorRow.delayed}✕
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">{mwkCompact(operatorRow.tariffMwk)}</td>
@@ -380,21 +390,21 @@ export default function Operators() {
                               <div>
                                 <p className="text-xs font-semibold uppercase text-gray-400">Details</p>
                                 <p className="mt-1 font-medium text-gray-900">{detail.name}</p>
-                                <p className="text-xs text-gray-600">{detail.tradingName || "â€”"} Â· {detail.district || "â€”"}</p>
-                                <p className="text-xs text-gray-600">{detail.address || "â€”"}</p>
+                                <p className="text-xs text-gray-600">{detail.tradingName || "—"} · {detail.district || "—"}</p>
+                                <p className="text-xs text-gray-600">{detail.address || "—"}</p>
                               </div>
                               <div>
                                 <p className="text-xs font-semibold uppercase text-gray-400">Contact</p>
-                                <p className="mt-1 text-xs text-gray-700">{detail.contactEmail || "â€”"}</p>
-                                <p className="text-xs text-gray-700">{detail.contactPhone || "â€”"}</p>
+                                <p className="mt-1 text-xs text-gray-700">{detail.contactEmail || "—"}</p>
+                                <p className="text-xs text-gray-700">{detail.contactPhone || "—"}</p>
                               </div>
                               <div>
                                 <p className="text-xs font-semibold uppercase text-gray-400">Licence sync</p>
                                 <p className="mt-1 text-xs text-gray-700">
-                                  Issued {dateOnly(detail.licenseIssuedAt)} Â· Expires {dateOnly(detail.licenseExpiresAt)}
+                                  Issued {dateOnly(detail.licenseIssuedAt)} · Expires {dateOnly(detail.licenseExpiresAt)}
                                 </p>
                                 <p className="text-xs text-gray-700">
-                                  Last sync {dateOnly(detail.lastLicenseSyncAt)} ({detail.lastLicenseSyncSource || "â€”"})
+                                  Last sync {dateOnly(detail.lastLicenseSyncAt)} ({detail.lastLicenseSyncSource || "—"})
                                 </p>
                                 <p className="text-xs text-gray-700">Active account: {detail.isActive ? "Yes" : "No"}</p>
                               </div>
@@ -420,7 +430,7 @@ export default function Operators() {
                             </div>
                             </>
                           ) : (
-                            <span className="text-sm text-gray-600">Loading operator detailâ€¦</span>
+                            <span className="text-sm text-gray-600">Loading operator detail…</span>
                           )}
                         </td>
                       </tr>
