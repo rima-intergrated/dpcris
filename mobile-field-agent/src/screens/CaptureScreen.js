@@ -1,21 +1,22 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { enqueueParcel, issueNextTrackingId, syncPending } from "../services/syncEngine";
 import Barcode from "../components/Barcode";
 import { createIdempotencyKey, hasErrors, provisionalQrPayload, validateParcelForm } from "../utils/backoff";
+import { loadFieldConfig, refreshFieldConfig } from "../services/fieldConfig";
 import {
   ChipSelector,
   ConsentRow,
+  COLORS,
   Field,
+  FONTS,
   PrimaryButton,
   styles,
   TextField,
 } from "../components/ui";
 
-const SERVICE_TYPES = ["STANDARD", "EXPRESS", "SAME_DAY", "OVERNIGHT", "ECONOMY"];
-const WEIGHT_BANDS = ["0-1kg", "1-5kg", "5-10kg", "10-20kg"];
-const DISTRICTS = ["Lilongwe", "Blantyre", "Mzuzu", "Zomba", "Dedza", "Kasungu"];
+const FALLBACK_DISTRICTS = ["Lilongwe", "Blantyre", "Mzuzu", "Zomba", "Dedza", "Kasungu"];
 
 const initialForm = {
   origin: "Lilongwe Post Office",
@@ -43,7 +44,36 @@ export default function CaptureScreen({ onQueued }) {
   const [saved, setSaved] = useState(null); // { idempotencyKey, trackingId?, remaining? }
   const [notice, setNotice] = useState("");
   const [noticeTone, setNoticeTone] = useState("ok"); // ok | error
+  // Branches / service types / weight bands are operator-configurable
+  // (Profile -> Field options); cached offline with built-in defaults.
+  const [options, setOptions] = useState({ branches: [], serviceTypes: [], weightBands: [], dirty: false });
   const scrollRef = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadFieldConfig().then((config) => alive && setOptions(config));
+    refreshFieldConfig().then((fresh) => {
+      if (alive && fresh) setOptions((current) => ({ ...fresh, dirty: current.dirty }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const branchNames = useMemo(() => options.branches.map((branch) => branch.name), [options.branches]);
+  const districts = useMemo(() => {
+    const fromBranches = [...new Set(options.branches.map((branch) => branch.district).filter(Boolean))];
+    return fromBranches.length ? fromBranches : FALLBACK_DISTRICTS;
+  }, [options.branches]);
+
+  const pickBranch = (side, name) => {
+    const branch = options.branches.find((option) => option.name === name);
+    setForm((currentForm) => ({
+      ...currentForm,
+      [side]: name,
+      [`${side}District`]: branch?.district || currentForm[`${side}District`],
+    }));
+  };
 
   const scrollToTop = () => {
     // Wait a tick so the saved-card/notice render before scrolling to it.
@@ -186,23 +216,30 @@ export default function CaptureScreen({ onQueued }) {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Route</Text>
-          <TextField label="Origin (branch)" value={form.origin} onChangeText={setFormField("origin")} error={errors.origin} required />
+          <Field label="Origin branch">
+            <ChipSelector options={branchNames} value={form.origin} onChange={(name) => pickBranch("origin", name)} />
+          </Field>
           <Field label="Origin district">
-            <ChipSelector options={DISTRICTS} value={form.originDistrict} onChange={setFormField("originDistrict")} />
+            <ChipSelector options={districts} value={form.originDistrict} onChange={setFormField("originDistrict")} />
           </Field>
-          <TextField label="Destination (branch)" value={form.destination} onChangeText={setFormField("destination")} error={errors.destination} required />
+          <Field label="Destination branch">
+            <ChipSelector options={branchNames} value={form.destination} onChange={(name) => pickBranch("destination", name)} />
+          </Field>
           <Field label="Destination district">
-            <ChipSelector options={DISTRICTS} value={form.destinationDistrict} onChange={setFormField("destinationDistrict")} />
+            <ChipSelector options={districts} value={form.destinationDistrict} onChange={setFormField("destinationDistrict")} />
           </Field>
+          <Text style={{ fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18, color: COLORS.textSecondary }}>
+            Missing a branch? Add it in Profile {">"} Field options.
+          </Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Service &amp; weight</Text>
           <Field label="Service type">
-            <ChipSelector options={SERVICE_TYPES} value={form.serviceType} onChange={setFormField("serviceType")} />
+            <ChipSelector options={options.serviceTypes} value={form.serviceType} onChange={setFormField("serviceType")} />
           </Field>
           <Field label="Weight band">
-            <ChipSelector options={WEIGHT_BANDS} value={form.weightBand} onChange={setFormField("weightBand")} />
+            <ChipSelector options={options.weightBands} value={form.weightBand} onChange={setFormField("weightBand")} />
           </Field>
           <TextField label="Weight (kg, optional)" value={form.weightKg} onChangeText={setFormField("weightKg")} keyboardType="decimal-pad" placeholder="0.8" />
         </View>
@@ -235,7 +272,7 @@ export default function CaptureScreen({ onQueued }) {
             </Text>
           </View>
         ) : null}
-        <PrimaryButton title="Save parcel (offline-safe)" onPress={submit} loading={busy} dark />
+        <PrimaryButton title="Save parcel (offline-safe)" onPress={submit} loading={busy} success />
       </View>
     </View>
   );

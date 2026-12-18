@@ -22,6 +22,7 @@ import {
   triggerLicenseSync,
   updateOperator,
 } from "../controllers/operator.controller.js";
+import { readFieldConfig, restoreFieldConfig, saveFieldConfig } from "../controllers/fieldConfig.controller.js";
 
 const router = Router();
 
@@ -38,6 +39,15 @@ router.post(
 
 router.get("/", requirePermission(PERMISSIONS.OPERATORS_READ), listOperators);
 router.post("/", requirePermission(PERMISSIONS.OPERATORS_CREATE), createOperatorValidators, validate, createOperator);
+
+// Configurable field-capture options (branches / service types / weight bands).
+// Declared before /:id so "field-config" is not parsed as an operator id.
+// Readable by anyone with operators:read; editable by roles holding
+// operators:fieldConfig (field agents + operator admins by default).
+router.get("/field-config", requirePermission(PERMISSIONS.OPERATORS_READ), readFieldConfig);
+router.put("/field-config", requirePermission(PERMISSIONS.OPERATORS_FIELD_CONFIG), saveFieldConfig);
+router.post("/field-config/reset", requirePermission(PERMISSIONS.OPERATORS_FIELD_CONFIG), restoreFieldConfig);
+
 router.get("/:id", operatorIdParam, validate, getOperator);
 router.patch(
   "/:id",

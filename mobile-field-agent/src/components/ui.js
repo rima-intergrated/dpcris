@@ -88,6 +88,7 @@ export const styles = StyleSheet.create({
   },
   btnText: { fontFamily: FONTS.bold, color: COLORS.white, fontWeight: "700", fontSize: 16 },
   btnDark: { backgroundColor: COLORS.charcoal },
+  btnSuccess: { backgroundColor: "#137333" },
   btnGhost: { backgroundColor: COLORS.white, borderWidth: 1.5, borderColor: COLORS.borderStrong },
   btnGhostText: { fontFamily: FONTS.bold, color: COLORS.ink, fontWeight: "700", fontSize: 15 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
@@ -149,7 +150,7 @@ export function TextField({ label, error, required, ...props }) {
   );
 }
 
-export function PrimaryButton({ title, onPress, loading, dark, ghost, disabled }) {
+export function PrimaryButton({ title, onPress, loading, dark, ghost, success, disabled }) {
   return (
     <Pressable
       onPress={onPress}
@@ -161,6 +162,7 @@ export function PrimaryButton({ title, onPress, loading, dark, ghost, disabled }
       style={({ pressed }) => [
         styles.btn,
         dark ? styles.btnDark : null,
+        success ? styles.btnSuccess : null,
         ghost ? styles.btnGhost : null,
         pressed && { opacity: 0.85 },
         (disabled || loading) && { opacity: 0.55 },

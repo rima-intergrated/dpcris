@@ -11,9 +11,10 @@ import {
   Inter_800ExtraBold,
   Inter_900Black,
 } from "@expo-google-fonts/inter";
-import { initDb, countPending, clearIdBlocks } from "./src/db/database";
+import { initDb, countPending, clearIdBlocks, clearFieldConfigCache } from "./src/db/database";
 import { clearSession, getStoredAgent, getToken } from "./src/services/api";
 import { ensureIdBlock, syncPending } from "./src/services/syncEngine";
+import { pushPendingFieldConfig } from "./src/services/fieldConfig";
 import LoginScreen from "./src/screens/LoginScreen";
 import CaptureScreen from "./src/screens/CaptureScreen";
 import QueueScreen from "./src/screens/QueueScreen";
@@ -92,6 +93,8 @@ export default function App() {
       setOnline(isOnline);
       if (isOnline && agent) {
         await runSync();
+        // Field-option edits made offline are pushed on reconnect.
+        await pushPendingFieldConfig().catch(() => {});
       }
     });
     return unsub;
@@ -99,6 +102,7 @@ export default function App() {
 
   const handleSignOut = useCallback(async () => {
     await clearIdBlocks().catch(() => {});
+    await clearFieldConfigCache().catch(() => {});
     await clearSession();
     setAgent(null);
     setTab("capture");
@@ -140,7 +144,8 @@ export default function App() {
       : queueCount > 0
         ? `OFFLINE - ${queueCount} IN QUEUE`
         : "OFFLINE";
-  const statusBg = online || syncing ? COLORS.ink : COLORS.primary;
+  // Connectivity at a glance: green = online, red = offline (queueing), amber = syncing.
+  const statusBg = syncing ? "#92400E" : online ? "#137333" : COLORS.primaryDark;
   const statusTextColor = COLORS.white;
 
   // Screens stay mounted (hidden) so an in-progress capture/scan is never lost

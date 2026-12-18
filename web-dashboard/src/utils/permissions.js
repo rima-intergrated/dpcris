@@ -7,7 +7,7 @@ const ALL_PERMISSIONS = [
   "dashboard:read", "audit:read",
   "guardrails:read", "guardrails:override",
   "operators:read", "operators:create", "operators:update", "operators:licenseSync", "operators:apiKeyManage",
-  "operators:applicationsRead", "operators:applicationsManage",
+  "operators:applicationsRead", "operators:applicationsManage", "operators:fieldConfig",
   "tariffs:read", "tariffs:manage", "sla:read", "sla:manage",
   "parcels:read", "parcels:write", "parcels:reserveIds",
   "complaints:read", "complaints:create", "complaints:readOwn", "complaints:readMine", "complaints:manage",

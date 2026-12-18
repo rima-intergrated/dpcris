@@ -34,6 +34,12 @@ async function getDb() {
           next_sequence INTEGER NOT NULL,
           created_at INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS field_config (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          config_json TEXT NOT NULL,
+          dirty INTEGER NOT NULL DEFAULT 0,
+          updated_at INTEGER NOT NULL
+        );
       `);
       return db;
     })();
@@ -155,6 +161,32 @@ export async function consumeBlockSequence() {
 export async function clearIdBlocks() {
   const db = await getDb();
   await db.runAsync("DELETE FROM id_blocks");
+}
+
+/** Cached field-capture options (branches/service types/weight bands) + unsynced-edit flag. */
+export async function getCachedFieldConfig() {
+  const db = await getDb();
+  const row = await db.getFirstAsync("SELECT * FROM field_config WHERE id = 1");
+  if (!row) return null;
+  try {
+    return { config: JSON.parse(row.config_json), dirty: Boolean(row.dirty), updatedAt: row.updated_at };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCachedFieldConfig(config, { dirty = false } = {}) {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO field_config (id, config_json, dirty, updated_at) VALUES (1, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, dirty = excluded.dirty, updated_at = excluded.updated_at`,
+    [JSON.stringify(config), dirty ? 1 : 0, Date.now()]
+  );
+}
+
+export async function clearFieldConfigCache() {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM field_config");
 }
 
 export async function listAllQueued(limit = 100) {

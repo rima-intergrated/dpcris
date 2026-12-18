@@ -26,7 +26,7 @@ const GROUP_ORDER = ["dashboard", "users", "operators", "parcels", "complaints",
 const ACTION_LABELS = {
   read: "Read", write: "Write", suspend: "Suspend", create: "Create", update: "Edit",
   licenseSync: "Licence sync", apiKeyManage: "API keys", applicationsRead: "Applications read",
-  applicationsManage: "Applications manage", manage: "Manage", override: "Override",
+  applicationsManage: "Applications manage", fieldConfig: "Field options", manage: "Manage", override: "Override",
   reserveIds: "Reserve tracking IDs", readOwn: "Read own", readMine: "Read mine", anonymize: "Anonymise expired PII",
 };
 
@@ -42,6 +42,7 @@ const DESCRIPTIONS = {
   "operators:apiKeyManage": "Manage operator ingest API keys",
   "operators:applicationsRead": "Review operator applications",
   "operators:applicationsManage": "Approve, reject or convert applications",
+  "operators:fieldConfig": "Maintain capture options (branches, service types, weight bands) from the field app",
   "parcels:read": "View parcels, timelines and print labels",
   "parcels:write": "Create parcels, post events, import CSV",
   "parcels:reserveIds": "Reserve offline tracking-ID blocks",
