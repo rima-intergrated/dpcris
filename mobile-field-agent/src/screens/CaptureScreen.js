@@ -6,12 +6,11 @@ import Barcode from "../components/Barcode";
 import { createIdempotencyKey, hasErrors, provisionalQrPayload, validateParcelForm } from "../utils/backoff";
 import { loadFieldConfig, refreshFieldConfig } from "../services/fieldConfig";
 import {
-  ChipSelector,
   ConsentRow,
   COLORS,
-  Field,
   FONTS,
   PrimaryButton,
+  SelectField,
   styles,
   TextField,
 } from "../components/ui";
@@ -60,7 +59,10 @@ export default function CaptureScreen({ onQueued }) {
     };
   }, []);
 
-  const branchNames = useMemo(() => options.branches.map((branch) => branch.name), [options.branches]);
+  const branchOptions = useMemo(
+    () => options.branches.map((branch) => ({ value: branch.name, label: branch.name, hint: branch.district || undefined })),
+    [options.branches]
+  );
   const districts = useMemo(() => {
     const fromBranches = [...new Set(options.branches.map((branch) => branch.district).filter(Boolean))];
     return fromBranches.length ? fromBranches : FALLBACK_DISTRICTS;
@@ -216,18 +218,25 @@ export default function CaptureScreen({ onQueued }) {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Route</Text>
-          <Field label="Origin branch">
-            <ChipSelector options={branchNames} value={form.origin} onChange={(name) => pickBranch("origin", name)} />
-          </Field>
-          <Field label="Origin district">
-            <ChipSelector options={districts} value={form.originDistrict} onChange={setFormField("originDistrict")} />
-          </Field>
-          <Field label="Destination branch">
-            <ChipSelector options={branchNames} value={form.destination} onChange={(name) => pickBranch("destination", name)} />
-          </Field>
-          <Field label="Destination district">
-            <ChipSelector options={districts} value={form.destinationDistrict} onChange={setFormField("destinationDistrict")} />
-          </Field>
+          <SelectField
+            label="Origin branch"
+            options={branchOptions}
+            value={form.origin}
+            onChange={(name) => pickBranch("origin", name)}
+            searchable
+            required
+            hint="Tap to open the branch list (searchable). Picking a branch also sets its district."
+          />
+          <SelectField label="Origin district" options={districts} value={form.originDistrict} onChange={setFormField("originDistrict")} required />
+          <SelectField
+            label="Destination branch"
+            options={branchOptions}
+            value={form.destination}
+            onChange={(name) => pickBranch("destination", name)}
+            searchable
+            required
+          />
+          <SelectField label="Destination district" options={districts} value={form.destinationDistrict} onChange={setFormField("destinationDistrict")} required />
           <Text style={{ fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18, color: COLORS.textSecondary }}>
             Missing a branch? Add it in Profile {">"} Field options.
           </Text>
@@ -235,12 +244,8 @@ export default function CaptureScreen({ onQueued }) {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Service &amp; weight</Text>
-          <Field label="Service type">
-            <ChipSelector options={options.serviceTypes} value={form.serviceType} onChange={setFormField("serviceType")} />
-          </Field>
-          <Field label="Weight band">
-            <ChipSelector options={options.weightBands} value={form.weightBand} onChange={setFormField("weightBand")} />
-          </Field>
+          <SelectField label="Service type" options={options.serviceTypes} value={form.serviceType} onChange={setFormField("serviceType")} required />
+          <SelectField label="Weight band" options={options.weightBands} value={form.weightBand} onChange={setFormField("weightBand")} required />
           <TextField label="Weight (kg, optional)" value={form.weightKg} onChangeText={setFormField("weightKg")} keyboardType="decimal-pad" placeholder="0.8" />
         </View>
 

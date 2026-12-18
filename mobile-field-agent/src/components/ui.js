@@ -1,5 +1,5 @@
-import React from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 // MACRA palette (entire system): primary red #FE0002 with darker shades, a neutral
 // gray scale (ink #212121 replaces pure black — easier on the eyes), and white.
@@ -195,6 +195,147 @@ export function ChipSelector({ options, value, onChange }) {
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * Dropdown-style select field (React Native has no native <select>): the
+ * closed control looks like an input with a chevron; tapping opens a bottom
+ * sheet with an optional search box (for long lists like branches), 52dp
+ * rows and a check mark on the selected option.
+ *
+ * options: string[] or { value, label, hint }[]
+ */
+export function SelectField({ label, options = [], value, onChange, placeholder = "Select...", searchable, required, hint, disabled }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const items = useMemo(
+    () => options.map((opt) => (typeof opt === "string" ? { value: opt, label: opt } : opt)),
+    [options]
+  );
+  const selected = items.find((opt) => opt.value === value);
+  const showSearch = searchable ?? items.length > 8;
+  const needle = query.trim().toLowerCase();
+  const filtered = needle
+    ? items.filter((opt) => `${opt.label} ${opt.hint || ""}`.toLowerCase().includes(needle))
+    : items;
+
+  const close = () => {
+    setOpen(false);
+    setQuery("");
+  };
+
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.label}>
+        {label}
+        {required ? <Text style={{ color: COLORS.primaryDark }}> *</Text> : null}
+      </Text>
+      <Pressable
+        onPress={() => !disabled && setOpen(true)}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${selected?.label || placeholder}`}
+        accessibilityHint="Opens a list of options"
+        accessibilityState={{ disabled: Boolean(disabled), expanded: open }}
+        style={({ pressed }) => [
+          styles.input,
+          { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+          pressed && { opacity: 0.85 },
+          disabled && { opacity: 0.6 },
+        ]}
+      >
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: FONTS.regular, fontSize: 16, color: selected ? COLORS.ink : COLORS.gray500 }}>
+          {selected ? selected.label : placeholder}
+        </Text>
+        <Text style={{ fontFamily: FONTS.semiBold, fontSize: 13, color: COLORS.gray600 }}>▾</Text>
+      </Pressable>
+      {hint ? (
+        <Text style={{ fontFamily: FONTS.regular, fontSize: 13, lineHeight: 18, color: COLORS.textSecondary }}>{hint}</Text>
+      ) : null}
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+        <Pressable style={{ flex: 1, backgroundColor: "rgba(33,33,33,0.55)", justifyContent: "flex-end" }} onPress={close} accessibilityLabel="Close options" accessibilityRole="button">
+          <Pressable
+            onPress={() => {}}
+            accessibilityViewIsModal
+            style={{ backgroundColor: COLORS.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: "78%", paddingBottom: 18 }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingTop: 14, paddingBottom: 6 }}>
+              <Text style={{ fontFamily: FONTS.bold, fontSize: 17, color: COLORS.ink, flex: 1 }} numberOfLines={1}>{label}</Text>
+              <Pressable
+                onPress={close}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={8}
+                style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ fontFamily: FONTS.bold, fontSize: 16, color: COLORS.primaryDark }}>Close</Text>
+              </Pressable>
+            </View>
+
+            {showSearch ? (
+              <View style={{ paddingHorizontal: 18, paddingBottom: 8 }}>
+                <TextInput
+                  style={styles.input}
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={`Search ${label.toLowerCase()}...`}
+                  placeholderTextColor={COLORS.gray500}
+                  accessibilityLabel={`Search ${label}`}
+                  autoCorrect={false}
+                />
+              </View>
+            ) : null}
+
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 8 }}>
+              {filtered.map((opt) => {
+                const active = opt.value === value;
+                return (
+                  <Pressable
+                    key={String(opt.value)}
+                    onPress={() => {
+                      onChange?.(opt.value);
+                      close();
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={opt.label}
+                    accessibilityState={{ selected: active }}
+                    android_ripple={{ color: "rgba(33,33,33,0.08)" }}
+                    style={({ pressed }) => ({
+                      minHeight: 52,
+                      borderRadius: 14,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                      backgroundColor: active ? "#F1F1F1" : pressed ? "#F8F8F8" : "transparent",
+                    })}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontFamily: active ? FONTS.bold : FONTS.medium, fontSize: 16, fontWeight: active ? "700" : "500", color: COLORS.ink }}>
+                        {opt.label}
+                      </Text>
+                      {opt.hint ? (
+                        <Text style={{ fontFamily: FONTS.regular, fontSize: 13, color: COLORS.textSecondary }}>{opt.hint}</Text>
+                      ) : null}
+                    </View>
+                    {active ? <Text style={{ fontFamily: FONTS.bold, fontSize: 16, color: COLORS.primaryDark }}>✓</Text> : null}
+                  </Pressable>
+                );
+              })}
+              {!filtered.length ? (
+                <Text style={{ fontFamily: FONTS.regular, fontSize: 14, color: COLORS.textSecondary, textAlign: "center", paddingVertical: 24 }}>
+                  Nothing matches "{query}".
+                </Text>
+              ) : null}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
