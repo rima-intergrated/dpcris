@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, View } from "react-native";
 import { api, setSession } from "../services/api";
 import { COLORS, FONTS, PrimaryButton, styles, TextField } from "../components/ui";
 
@@ -39,9 +39,11 @@ export default function LoginScreen({ onLoggedIn }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={{ marginTop: 24 }}>
-        <View style={{ backgroundColor: COLORS.primary, borderRadius: 14, width: 52, height: 52, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontFamily: FONTS.black, fontSize: 24, fontWeight: "900", color: COLORS.white }}>D</Text>
-        </View>
+        <Image
+          source={require("../../assets/icon.png")}
+          style={{ width: 52, height: 52, borderRadius: 14 }}
+          accessibilityLabel="DPCRIS"
+        />
         <Text style={[styles.title, { marginTop: 14 }]}>Track your parcel</Text>
         <Text style={styles.subtitle}>
           DPCRIS Consumer - verified tracking, alerts, complaints with photo evidence, in English and Chichewa.

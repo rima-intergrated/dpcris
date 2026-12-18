@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, apiErrorMessage } from "../services/api";
-import { btnPrimary, cardCls, Field, inputCls } from "../components/ui";
+import { BrandMark, btnPrimary, cardCls, Field, inputCls } from "../components/ui";
 import { cx } from "../utils/format";
 
 const DEMO_ACCOUNTS = [
@@ -87,9 +87,7 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center bg-macra-charcoal px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-extrabold text-white" aria-hidden="true">
-            D
-          </span>
+          <BrandMark className="mx-auto h-14 w-14" />
           <h1 className="mt-4 text-2xl font-bold text-white">DPCRIS Command Centre</h1>
           <p className="mt-1 text-sm text-gray-300">
             Digital Postal and Courier Regulatory Information System · MACRA Malawi

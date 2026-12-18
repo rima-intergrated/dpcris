@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { LogOut, MessageCircle, PackageSearch, ScrollText, UserRound } from "lucide-react";
 import { clearConsumerSession, consumerLogout, getStoredConsumerUser } from "../services/consumerApi";
 import { cx } from "../utils/format";
+import { BrandMark } from "../components/ui";
 import OfflineChannelsHelp from "./OfflineChannels";
 
 const TABS = [
@@ -43,9 +44,7 @@ export default function ConsumerLayout() {
       <header className="sticky top-0 z-20 border-b border-white/10 bg-macra-charcoal shadow-[0_2px_10px_rgba(33,33,33,0.25)]">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 pb-4 pt-4">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-macra-red text-xl font-extrabold text-white" aria-hidden="true">
-              D
-            </span>
+            <BrandMark className="h-11 w-11 shrink-0" />
             <div className="min-w-0">
               <h1 className="truncate text-base font-extrabold leading-tight text-white sm:text-lg">DPCRIS Consumer</h1>
               <p className="truncate text-xs text-gray-300" title={user?.email || undefined}>

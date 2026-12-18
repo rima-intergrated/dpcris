@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { api, apiErrorMessage } from "../services/api";
-import { btnPrimary, cardCls, Field, inputCls } from "../components/ui";
+import { BrandMark, btnPrimary, cardCls, Field, inputCls } from "../components/ui";
 import { cx, dateTime, prettyEnum } from "../utils/format";
 
 const INITIAL_FORM = {
@@ -95,9 +95,7 @@ export default function OperatorApplicationForm() {
     <div className="min-h-screen bg-macra-charcoal px-4 py-10">
       <div className="mx-auto w-full max-w-2xl">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-macra-red text-2xl font-extrabold text-white" aria-hidden="true">
-            D
-          </span>
+          <BrandMark className="mx-auto h-14 w-14" />
           <h1 className="mt-4 text-2xl font-bold text-white">Apply to operate in Malawi</h1>
           <p className="mt-1 text-sm text-gray-300">
             Digital Postal and Courier Regulatory Information System · MACRA Malawi

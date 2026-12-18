@@ -137,6 +137,25 @@ export function ConsentBadge({ consent }) {
   );
 }
 
+/** DPCRIS brand mark (parcel + delivery check on MACRA red) — same artwork as the app icons. */
+export function BrandMark({ className = "h-10 w-10", label = "DPCRIS" }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} role="img" aria-label={label} xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="22" fill="#FE0002" />
+      <rect x="24" y="24" width="52" height="52" rx="9" fill="#FFFFFF" />
+      <rect x="45" y="24" width="10" height="14" fill="#FE0002" />
+      <polyline
+        points="34.5,52 45.5,63 67.5,38"
+        fill="none"
+        stroke="#FE0002"
+        strokeWidth="7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function StatCard({ icon: Icon, label, value, sub, tone = "text-gray-900" }) {
   return (
     <div className={cx(cardCls, "p-4 transition hover:shadow-md")}>

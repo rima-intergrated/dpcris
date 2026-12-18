@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { BrandMark } from "./ui";
 import { api } from "../services/api";
 import { cx, prettyEnum, timeAgo } from "../utils/format";
 
@@ -344,9 +345,7 @@ export default function Layout() {
   const navContent = (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 px-5 py-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-macra-red text-lg font-extrabold text-white" aria-hidden="true">
-          D
-        </span>
+        <BrandMark className="h-10 w-10 shrink-0" />
         <div>
           <p className="text-sm font-bold leading-tight text-white">DPCRIS</p>
           <p className="text-[11px] leading-tight text-gray-300">MACRA Command Centre</p>
