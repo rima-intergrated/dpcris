@@ -41,7 +41,7 @@ export default function ConsumerLayout() {
         Skip to main content
       </a>
       <header className="sticky top-0 z-20 border-b border-white/10 bg-macra-charcoal shadow-[0_2px_10px_rgba(33,33,33,0.25)]">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 pb-2 pt-4">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 pb-4 pt-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-macra-red text-xl font-extrabold text-white" aria-hidden="true">
               D
@@ -62,32 +62,13 @@ export default function ConsumerLayout() {
             </button>
           ) : null}
         </div>
-        <nav className="mx-auto flex w-full max-w-3xl gap-1 px-4" aria-label="Consumer sections">
-          {TABS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                cx(
-                  `flex min-h-11 flex-1 items-center justify-center gap-1 rounded-t-lg px-1 py-2.5 text-xs font-semibold transition sm:gap-1.5 sm:px-2 sm:text-sm ${FOCUS_RING}`,
-                  isActive
-                    ? "bg-white/10 font-bold text-white"
-                    : "text-gray-300 hover:bg-white/5 hover:text-white"
-                )
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="whitespace-nowrap">{label}</span>
-            </NavLink>
-          ))}
-        </nav>
       </header>
 
       <main id="main-content" tabIndex={-1} aria-label="Main content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-5 outline-none">
         <Outlet context={outletContext} />
       </main>
 
-      <footer className="border-t border-gray-300 bg-gray-100 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 text-center text-sm leading-relaxed text-gray-600">
+      <footer className="border-t border-gray-300 bg-gray-100 px-4 pt-4 text-center text-sm leading-relaxed text-gray-600">
         <OfflineChannelsHelp />
         <p className="mt-2 text-xs text-gray-600">
           Tracking · Kutsatira phukusi — MACRA officer?{" "}
@@ -96,6 +77,32 @@ export default function ConsumerLayout() {
           </a>
         </p>
       </footer>
+      {/* Spacer so page-end content clears the floating tab bar */}
+      <div className="h-24 shrink-0" aria-hidden="true" />
+
+      {/* Floating pill tab bar (Magnific-style mobile shell) */}
+      <nav
+        aria-label="Consumer sections"
+        className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3"
+      >
+        <div className="flex w-full max-w-xl gap-1 rounded-full bg-macra-charcoal p-1.5 shadow-2xl ring-1 ring-white/10">
+          {TABS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cx(
+                  `flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[11px] font-semibold transition ${FOCUS_RING}`,
+                  isActive ? "bg-white/10 font-bold text-white" : "text-gray-300 hover:bg-white/5 hover:text-white"
+                )
+              }
+            >
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="whitespace-nowrap leading-none">{label}</span>
+            </NavLink>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

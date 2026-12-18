@@ -106,7 +106,7 @@ export default function App() {
         {tab === "complaints" && <ComplaintScreen user={user} initialTrackingId={complaintTrackingId} />}
       </View>
 
-      <View style={{ flexDirection: "row", backgroundColor: COLORS.charcoal, borderTopWidth: 1.5, borderTopColor: COLORS.charcoal, paddingBottom: 16 }}>
+      <View style={{ flexDirection: "row", backgroundColor: COLORS.charcoal, borderRadius: 28, padding: 6, marginHorizontal: 16, marginBottom: 16, shadowColor: "#000000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}>
         {TABS.map((tabItem) => {
           const active = tab === tabItem.key;
           return (
@@ -119,13 +119,13 @@ export default function App() {
               android_ripple={{ color: "rgba(255,255,255,0.15)" }}
               style={({ pressed }) => ({
                 flex: 1,
-                minHeight: 56,
-                paddingTop: 10,
-                paddingBottom: 4,
+                minHeight: 52,
+                marginHorizontal: 4,
+                borderRadius: 999,
                 alignItems: "center",
-                justifyContent: "flex-start",
+                justifyContent: "center",
                 opacity: pressed ? 0.75 : 1,
-                backgroundColor: active ? "rgba(255,255,255,0.10)" : "transparent",
+                backgroundColor: active ? "rgba(255,255,255,0.12)" : "transparent",
               })}
             >
               <Text style={{ fontFamily: active ? "Inter_700Bold" : "Inter_600SemiBold", fontWeight: active ? "800" : "600", color: active ? COLORS.white : COLORS.gray300, fontSize: 14 }}>

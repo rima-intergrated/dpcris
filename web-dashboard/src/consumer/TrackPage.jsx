@@ -286,7 +286,7 @@ export default function TrackPage() {
         <Field label="Tracking ID" required>
           <div className="flex gap-2">
             <input
-              className={cx(inputCls, "uppercase")}
+              className={cx(inputCls, "uppercase !rounded-full pl-5")}
               value={trackingId}
               onChange={(e) => setTrackingId(e.target.value.toUpperCase())}
               placeholder="MW-MPS-2026-000001"
@@ -297,7 +297,7 @@ export default function TrackPage() {
               type="button"
               onClick={scanning ? stopScanning : startScanning}
               aria-label={scanning ? "Stop scanning" : "Scan tracking ID with camera"}
-              className={cx(btnGhost, "shrink-0 justify-center")}
+              className={cx(btnGhost, "shrink-0 justify-center !rounded-full px-4")}
             >
               {scanning ? <Camera className="h-4 w-4" aria-hidden="true" /> : <ScanBarcode className="h-4 w-4" aria-hidden="true" />}
               {scanning ? "Stop scan" : "Scan"}
@@ -322,7 +322,7 @@ export default function TrackPage() {
           hint="Use the number given when the parcel was sent — +265… or 0888… both work. The SMS code goes to this number."
         >
           <input
-            className={inputCls}
+            className={cx(inputCls, "!rounded-full pl-5")}
             type="tel"
             inputMode="tel"
             value={phone}

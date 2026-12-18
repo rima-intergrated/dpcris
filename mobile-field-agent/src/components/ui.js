@@ -52,7 +52,7 @@ export const styles = StyleSheet.create({
   sectionTitle: { fontFamily: FONTS.bold, fontSize: 16, fontWeight: "700", color: COLORS.ink, marginBottom: 2 },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1.5,
     borderColor: COLORS.borderStrong,
     padding: 16,
@@ -64,7 +64,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 1.5,
     borderColor: COLORS.borderStrong,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
     // 16px minimum avoids iOS focus auto-zoom; minHeight 52 is glove-friendly.
     minHeight: 52,
@@ -77,7 +77,7 @@ export const styles = StyleSheet.create({
   btn: {
     // primaryDark (#C40002) gives white text ~6.3:1 contrast outdoors vs ~4:1 on the bright brand red.
     backgroundColor: COLORS.primaryDark,
-    borderRadius: 12,
+    borderRadius: 16,
     minHeight: 52,
     paddingVertical: 14,
     paddingHorizontal: 18,

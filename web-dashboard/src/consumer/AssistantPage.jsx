@@ -275,7 +275,7 @@ export default function AssistantPage() {
       </div>
 
       <form
-        className="sticky bottom-0 -mx-1 bg-gray-100 px-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2"
+        className="sticky bottom-24 -mx-1 bg-gray-100 px-1 pt-2"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -285,13 +285,13 @@ export default function AssistantPage() {
           <label className="sr-only" htmlFor="assistant-message">Type your message</label>
           <input
             id="assistant-message"
-            className={cx(inputCls, "flex-1")}
+            className={cx(inputCls, "flex-1 !rounded-full pl-5")}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={language === "ny" ? "Lembani uthenga wanu…" : "Type your message…"}
             enterKeyHint="send"
           />
-          <button type="submit" disabled={busy || !input.trim()} className={cx(btnPrimary, "shrink-0 justify-center")} aria-label="Send message">
+          <button type="submit" disabled={busy || !input.trim()} className={cx(btnPrimary, "shrink-0 justify-center !rounded-full px-5")} aria-label="Send message">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <SendHorizonal className="h-4 w-4" aria-hidden="true" />}
             Send
           </button>

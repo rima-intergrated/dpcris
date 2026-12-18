@@ -51,7 +51,7 @@ export const styles = StyleSheet.create({
   subtitle: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.textSecondary, lineHeight: 18 },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
@@ -63,7 +63,7 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
-    borderRadius: 10,
+    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
@@ -72,7 +72,7 @@ export const styles = StyleSheet.create({
   errorText: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.primaryDark },
   btn: {
     backgroundColor: COLORS.primary,
-    borderRadius: 10,
+    borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 16,
     alignItems: "center",

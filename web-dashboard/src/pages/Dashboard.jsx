@@ -17,6 +17,7 @@ import {
 } from "recharts";
 import {
   AlertTriangle,
+  ArrowRight,
   Banknote,
   Building2,
   FileWarning,
@@ -25,6 +26,7 @@ import {
   Play,
   RefreshCw,
   ShieldAlert,
+  Tags,
   Timer,
 } from "lucide-react";
 import { api, apiErrorMessage } from "../services/api";
@@ -221,6 +223,46 @@ export default function Dashboard() {
               sub={`Operator revenue balance ${mwkCompact(kpis.revenueAllTimeMwk.revenueBalanceMwk)}`}
             />
           </div>
+
+          {/* Quick tools (Magnific-style home grid) */}
+          <section aria-label="Quick tools">
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="text-base font-bold tracking-tight text-gray-900">Quick tools</h2>
+              <p className="hidden text-xs text-gray-600 sm:block">Jump straight into a register — or press ⌘K anywhere</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {[
+                { to: "/parcels", icon: Package, title: "Parcel register", desc: "Volumes, routes and lifecycle timelines", meta: `${num(kpis.totalParcels)} total` },
+                { to: "/guardrails", icon: ShieldAlert, title: "AI guardrails", desc: "Review automated regulatory actions", meta: `${num(kpis.openGuardrails)} open` },
+                { to: "/complaints", icon: FileWarning, title: "Complaints & evidence", desc: "Cases, evidence packs and resolution", meta: `${num(kpis.openComplaints)} open` },
+                { to: "/operators", icon: Building2, title: "Operators & licences", desc: "Compliance register and licence sync", meta: `${kpis.activeOperators} active` },
+                { to: "/tariffs", icon: Tags, title: "Tariffs", desc: "Effective-dated MWK schedules and levies", meta: "Revenue assurance" },
+                { to: "/service-standards", icon: Timer, title: "Service standards", desc: "No-code SLA rules by route", meta: `${num(kpis.slaCounts.delayed)} delayed` },
+              ].map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <Link
+                    key={tool.to}
+                    to={tool.to}
+                    className={cx(
+                      cardCls,
+                      "group flex items-start gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2"
+                    )}
+                  >
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-macra-charcoal text-white transition group-hover:bg-macra-redDark" aria-hidden="true">
+                      <Icon size={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-bold text-gray-900">{tool.title}</span>
+                      <span className="mt-0.5 block text-sm leading-snug text-gray-600">{tool.desc}</span>
+                      <span className="mt-1.5 block text-xs font-semibold text-macra-redDark">{tool.meta}</span>
+                    </span>
+                    <ArrowRight size={16} className="mt-1 shrink-0 text-gray-400 transition group-hover:text-gray-800" aria-hidden="true" />
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
 
           {/* Charts row 1 */}
           <div className="grid gap-4 xl:grid-cols-3">

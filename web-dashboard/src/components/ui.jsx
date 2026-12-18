@@ -11,15 +11,15 @@ const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
 
 // min-h-11 (44px) = WCAG touch target; text-base on mobile prevents iOS Safari focus auto-zoom.
-export const inputCls = `min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-800 shadow-sm outline-none transition focus:border-gray-600 focus:ring-2 focus:ring-macra-charcoal/25 sm:text-sm`;
+export const inputCls = `min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-800 shadow-sm outline-none transition focus:border-gray-600 focus:ring-2 focus:ring-macra-charcoal/25 sm:text-sm`;
 export const labelCls = "mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600";
-export const btnPrimary = `inline-flex min-h-11 items-center gap-2 rounded-lg bg-macra-redDark px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDeep disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
-export const btnBlack = `inline-flex min-h-11 items-center gap-2 rounded-lg bg-macra-charcoal px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDeep disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
-export const btnGhost = `inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+export const btnPrimary = `inline-flex min-h-11 items-center gap-2 rounded-xl bg-macra-redDark px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDeep disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+export const btnBlack = `inline-flex min-h-11 items-center gap-2 rounded-xl bg-macra-charcoal px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDeep disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+export const btnGhost = `inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
 // Destructive actions use a deep-red solid fill (no border) to stay distinct
 // from the primary redDark button.
-export const btnDanger = `inline-flex min-h-11 items-center gap-2 rounded-lg bg-macra-redDeep px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDark disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
-export const cardCls = "rounded-xl border border-gray-200 bg-white shadow-card";
+export const btnDanger = `inline-flex min-h-11 items-center gap-2 rounded-xl bg-macra-redDeep px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDark disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+export const cardCls = "rounded-2xl border border-gray-200 bg-white shadow-sm";
 
 const TONES = {
   red: "bg-macra-redDark text-white ring-macra-redDark",
@@ -107,7 +107,7 @@ export function StatCard({ icon: Icon, label, value, sub, tone = "text-gray-900"
           {sub ? <p className="mt-1 text-xs text-gray-600">{sub}</p> : null}
         </div>
         {Icon ? (
-          <span className="rounded-lg bg-macra-red/10 p-2 text-macra-redDark" aria-hidden="true">
+          <span className="rounded-xl bg-macra-red/10 p-2 text-macra-redDark" aria-hidden="true">
             <Icon className="h-5 w-5" />
           </span>
         ) : null}
@@ -142,7 +142,7 @@ export function ErrorBanner({ message, onRetry }) {
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-macra-redDark" aria-hidden="true" />
       <div className="flex-1">{message}</div>
       {onRetry ? (
-        <button onClick={onRetry} className={`-my-2 inline-flex min-h-11 items-center rounded-lg px-3 font-semibold underline underline-offset-2 hover:text-macra-redDark ${FOCUS_RING}`}>
+        <button onClick={onRetry} className={`-my-2 inline-flex min-h-11 items-center rounded-xl px-3 font-semibold underline underline-offset-2 hover:text-macra-redDark ${FOCUS_RING}`}>
           Retry
         </button>
       ) : null}
@@ -154,7 +154,7 @@ export function ErrorBanner({ message, onRetry }) {
 export function Notice({ children }) {
   if (!children) return null;
   return (
-    <p role="status" className="flex items-start gap-2 rounded-lg border border-gray-300 bg-gray-100 px-3 py-2.5 text-sm text-gray-800">
+    <p role="status" className="flex items-start gap-2 rounded-xl border border-gray-300 bg-gray-100 px-3 py-2.5 text-sm text-gray-800">
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gray-700" aria-hidden="true" />
       <span className="flex-1">{children}</span>
     </p>
@@ -226,7 +226,7 @@ export function Modal({ open, onClose, title, children, footer, wide = false }) 
           <button
             ref={closeRef}
             onClick={() => onCloseRef.current?.()}
-            className={`-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 ${FOCUS_RING}`}
+            className={`-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-gray-600 hover:bg-gray-100 hover:text-gray-900 ${FOCUS_RING}`}
             aria-label="Close"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -242,7 +242,7 @@ export function Modal({ open, onClose, title, children, footer, wide = false }) 
 export function JsonView({ data }) {
   if (data == null) return <span className="text-xs text-gray-600">—</span>;
   return (
-    <pre className="max-h-64 overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs leading-relaxed text-gray-800">
+    <pre className="max-h-64 overflow-auto rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs leading-relaxed text-gray-800">
       {JSON.stringify(data, null, 2)}
     </pre>
   );
@@ -289,7 +289,7 @@ export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="break-words text-xl font-bold text-gray-900 sm:text-2xl">{title}</h1>
+        <h1 className="break-words text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">{title}</h1>
         {subtitle ? <p className="mt-1 max-w-2xl text-sm leading-relaxed text-gray-600">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

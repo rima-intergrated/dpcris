@@ -196,7 +196,7 @@ export default function App() {
 
       <View
         accessibilityRole="tablist"
-        style={{ flexDirection: "row", backgroundColor: COLORS.charcoal, borderTopWidth: 1.5, borderTopColor: COLORS.charcoal, paddingBottom: 16 }}
+        style={{ flexDirection: "row", backgroundColor: COLORS.charcoal, borderRadius: 28, padding: 6, marginHorizontal: 16, marginBottom: 16, shadowColor: "#000000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 8 }}
       >
         {TABS.map((tabItem) => {
           const active = tab === tabItem.key;
@@ -211,13 +211,13 @@ export default function App() {
               android_ripple={{ color: "rgba(255,255,255,0.15)" }}
               style={({ pressed }) => ({
                 flex: 1,
-                minHeight: 56,
-                paddingTop: 10,
-                paddingBottom: 4,
+                minHeight: 52,
+                marginHorizontal: 4,
+                borderRadius: 999,
                 alignItems: "center",
-                justifyContent: "flex-start",
+                justifyContent: "center",
                 opacity: pressed ? 0.75 : 1,
-                backgroundColor: active ? "rgba(255,255,255,0.10)" : "transparent",
+                backgroundColor: active ? "rgba(255,255,255,0.12)" : "transparent",
               })}
             >
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
