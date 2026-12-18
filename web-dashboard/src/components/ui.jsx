@@ -1,5 +1,5 @@
-import { Children, cloneElement, isValidElement, useEffect, useId, useRef } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, X } from "lucide-react";
+import { Children, cloneElement, isValidElement, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, Loader2, X } from "lucide-react";
 import { cx, prettyEnum } from "../utils/format";
 
 // MACRA palette: primary red #FE0002 (+ darker redDark #C40002 for text/hovers),
@@ -305,6 +305,11 @@ export function Field({ label, children, hint, id, required }) {
       ...(hintId ? { "aria-describedby": hintId } : {}),
       ...(required ? { required: true } : {}),
     });
+  } else if (loneChild && typeof loneChild.type === "function" && !loneChild.props["aria-label"]) {
+    // Custom controls (e.g. Select) can't use implicit <label> association;
+    // give their button the field name as its accessible name.
+    const labelText = required ? `${label} (required)` : label;
+    control = cloneElement(children, { "aria-label": labelText });
   }
   return (
     <label className="block" htmlFor={id}>
@@ -322,6 +327,162 @@ export function Field({ label, children, hint, id, required }) {
         <span id={hintId} className="mt-1 block text-xs leading-relaxed text-gray-600">{hint}</span>
       ) : null}
     </label>
+  );
+}
+
+/**
+ * System-styled dropdown (replaces native <select>): the closed control
+ * matches inputCls, and the open menu is a rounded-2xl shadow panel with a
+ * selected check — instead of the OS-native popup. Drop-in compatible with
+ * native selects: accepts <option> children and calls
+ * onChange({ target: { value } }) exactly like a native select. The menu is
+ * viewport-fixed, so it never clips inside cards/modals.
+ */
+export function Select({ value, onChange, children, className, disabled, id, "aria-label": ariaLabel }) {
+  const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState(null);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const options = useMemo(
+    () =>
+      Children.toArray(children)
+        .filter(isValidElement)
+        .map((child) => ({
+          value: child.props.value ?? (typeof child.props.children === "string" ? child.props.children : ""),
+          label: child.props.children ?? child.props.value ?? "",
+        })),
+    [children]
+  );
+  const selected = options.find((opt) => String(opt.value) === String(value)) || options[0];
+
+  const updatePosition = useCallback(() => {
+    const el = buttonRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const menuMaxHeight = 264;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < menuMaxHeight + 48 && rect.top > spaceBelow;
+    setMenuStyle({
+      left: rect.left,
+      width: rect.width,
+      maxHeight: menuMaxHeight,
+      ...(openUp
+        ? { bottom: window.innerHeight - rect.top + 6 }
+        : { top: rect.bottom + 6 }),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onScrollOrResize = () => updatePosition();
+    window.addEventListener("scroll", onScrollOrResize, true);
+    window.addEventListener("resize", onScrollOrResize);
+    const onPointerDown = (event) => {
+      if (buttonRef.current?.contains(event.target) || menuRef.current?.contains(event.target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    const raf = requestAnimationFrame(() => {
+      const target =
+        menuRef.current?.querySelector('[data-selected="true"]') || menuRef.current?.querySelector('button[role="option"]');
+      target?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScrollOrResize, true);
+      window.removeEventListener("resize", onScrollOrResize);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [open, updatePosition]);
+
+  const toggle = () => {
+    if (disabled) return;
+    if (!open) updatePosition();
+    setOpen((v) => !v);
+  };
+
+  const choose = (opt) => {
+    onChange?.({ target: { value: opt.value } });
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  const onMenuKeyDown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      buttonRef.current?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const btns = [...(menuRef.current?.querySelectorAll('button[role="option"]') || [])];
+      const idx = btns.indexOf(document.activeElement);
+      const next = event.key === "ArrowDown" ? Math.min(idx + 1, btns.length - 1) : Math.max(idx - 1, 0);
+      btns[next]?.focus();
+    }
+  };
+
+  return (
+    <div className={cx("relative", className)}>
+      <button
+        ref={buttonRef}
+        type="button"
+        id={id}
+        disabled={disabled}
+        onClick={toggle}
+        onKeyDown={(event) => {
+          if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !open) {
+            event.preventDefault();
+            updatePosition();
+            setOpen(true);
+          }
+        }}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        className={cx(
+          inputCls,
+          "flex items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60",
+          open && "border-gray-600 ring-2 ring-macra-charcoal/25"
+        )}
+      >
+        <span className={cx("truncate", !selected && "text-gray-500")}>{selected ? selected.label : "Select…"}</span>
+        <ChevronDown size={16} className={cx("shrink-0 text-gray-500 transition", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && menuStyle ? (
+        <div
+          ref={menuRef}
+          role="listbox"
+          aria-label={ariaLabel}
+          style={menuStyle}
+          onKeyDown={onMenuKeyDown}
+          className="fixed z-[70] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-2xl"
+        >
+          {options.map((opt) => {
+            const isSelected = String(opt.value) === String(value);
+            return (
+              <button
+                key={String(opt.value)}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                data-selected={isSelected || undefined}
+                onClick={() => choose(opt)}
+                className={cx(
+                  `flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${FOCUS_RING}`,
+                  isSelected ? "bg-gray-100 font-semibold text-gray-900" : "text-gray-700 hover:bg-gray-50"
+                )}
+              >
+                <span className="flex-1 truncate">{opt.label}</span>
+                {isSelected ? <Check size={16} className="shrink-0 text-macra-redDark" aria-hidden="true" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

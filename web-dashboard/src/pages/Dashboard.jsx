@@ -45,6 +45,7 @@ import {
   SlaBadge,
   Spinner,
   StatCard,
+  Select,
 } from "../components/ui";
 
 const SLA_COLORS = { ON_TIME: "#059669", AT_RISK: "#D97706", DELAYED: "#DC2626", UNKNOWN: "#CFCFCF" };
@@ -128,8 +129,7 @@ export default function Dashboard() {
         }
         actions={
           <>
-            <select
-              className={cx(inputCls, "w-auto font-medium")}
+            <Select className="font-medium"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
               aria-label="Period"
@@ -137,7 +137,7 @@ export default function Dashboard() {
               <option value={7}>Last 7 days</option>
               <option value={30}>Last 30 days</option>
               <option value={90}>Last 90 days</option>
-            </select>
+            </Select>
             <button
               onClick={() => setLive((v) => !v)}
               aria-pressed={live}

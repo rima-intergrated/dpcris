@@ -14,6 +14,7 @@ import {
   Modal,
   PageHeader,
   Spinner,
+  Select,
 } from "../components/ui";
 import ShareLinkPanel from "../components/ShareLinkPanel";
 
@@ -301,20 +302,20 @@ export default function Operators() {
       ) : null}
 
       <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div className="min-w-48 flex-1">
+        <div className="w-full min-w-48 flex-1">
           <Field label="Search code, name or licence no.">
             <input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="e.g. MPS or MACRA-POST-001" />
           </Field>
         </div>
-        <div className="min-w-44">
+        <div className="w-full sm:w-44">
           <Field label="Licence status">
-            <select className={inputCls} value={licenseFilter} onChange={(e) => setLicenseFilter(e.target.value)}>
+            <Select value={licenseFilter} onChange={(e) => setLicenseFilter(e.target.value)}>
               <option value="">All statuses</option>
               <option>VALID</option>
               <option>EXPIRED</option>
               <option>SUSPENDED</option>
               <option>PENDING</option>
-            </select>
+            </Select>
           </Field>
         </div>
       </div>
@@ -498,12 +499,12 @@ export default function Operators() {
                 <input className={inputCls} value={operatorForm.licenseNumber} onChange={setOperatorField("licenseNumber")} placeholder="e.g. MACRA-POST-001" />
               </Field>
               <Field label="Licence status">
-                <select className={inputCls} value={operatorForm.licenseStatus} onChange={setOperatorField("licenseStatus")}>
+                <Select value={operatorForm.licenseStatus} onChange={setOperatorField("licenseStatus")}>
                   <option>PENDING</option>
                   <option>VALID</option>
                   <option>EXPIRED</option>
                   <option>SUSPENDED</option>
-                </select>
+                </Select>
               </Field>
               <Field label="District">
                 <input className={inputCls} value={operatorForm.district} onChange={setOperatorField("district")} />

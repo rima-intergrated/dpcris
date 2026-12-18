@@ -28,6 +28,7 @@ import {
   ParcelStatusBadge,
   SlaBadge,
   Spinner,
+  Select,
 } from "../components/ui";
 
 const STATUSES = ["OPEN", "UNDER_REVIEW", "ESCALATED", "RESOLVED", "CLOSED", "REJECTED"];
@@ -379,11 +380,11 @@ export default function Complaints() {
                     <h2 className="text-sm font-bold text-gray-900">Case handling</h2>
                     <div className="mt-3 space-y-3">
                       <Field label="Status">
-                        <select className={inputCls} value={statusForm.status} onChange={(e) => setStatusForm((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
+                        <Select value={statusForm.status} onChange={(e) => setStatusForm((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
                           {STATUSES.map((optionValue) => (
                             <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
                           ))}
-                        </select>
+                        </Select>
                       </Field>
                       <Field label="Resolution notes">
                         <textarea
@@ -423,7 +424,7 @@ export default function Complaints() {
       {notice ? <p className="mb-4 rounded-xl border border-gray-300 bg-gray-100 px-4 py-3 text-sm text-gray-800">{notice}</p> : null}
 
       <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div className="min-w-44 flex-1">
+        <div className="w-full min-w-44 flex-1">
           <Field label="Search reference / name / phone">
             <input
               className={inputCls}
@@ -434,39 +435,41 @@ export default function Complaints() {
             />
           </Field>
         </div>
-        <div>
+        <div className="w-full sm:w-44">
           <Field label="Status">
-            <select className={inputCls} value={filters.status} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
+            <Select value={filters.status} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
               <option value="">All statuses</option>
               {STATUSES.map((optionValue) => (
                 <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
-        <div>
+        <div className="w-full sm:w-48">
           <Field label="Category">
-            <select className={inputCls} value={filters.category} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, category: e.target.value }))}>
+            <Select value={filters.category} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, category: e.target.value }))}>
               <option value="">All categories</option>
               {["DELAY", "LOSS", "DAMAGE", "OVERCHARGE", "MISCONDUCT", "OTHER"].map((optionValue) => (
                 <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
         {isMacra ? (
-          <div>
+          <div className="w-full sm:w-64">
             <Field label="Operator">
-              <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
+              <Select value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
                 <option value="">All operators</option>
                 {operators.map((operatorOption) => (
                   <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
         ) : null}
-        <button onClick={() => load(1)} className={btnGhost}>Apply search</button>
+        <button onClick={() => load(1)} className={cx(btnGhost, "w-full shrink-0 justify-center sm:w-auto")}>
+          Apply search
+        </button>
       </div>
 
       {loading ? (

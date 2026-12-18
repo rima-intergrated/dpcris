@@ -15,6 +15,7 @@ import {
   Modal,
   PageHeader,
   Spinner,
+  Select,
 } from "../components/ui";
 import ShareLinkPanel from "../components/ShareLinkPanel";
 
@@ -176,20 +177,22 @@ export default function OperatorApplications() {
         <p className="mb-4 flex items-center gap-2 rounded-xl border border-gray-300 bg-gray-100 px-4 py-3 text-sm text-gray-800">{notice}</p>
       ) : null}
 
-      <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div className="min-w-44">
-          <Field label="Status">
-            <select className={inputCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="">All statuses</option>
-              <option>SUBMITTED</option>
-              <option>UNDER_REVIEW</option>
-              <option>APPROVED</option>
-              <option>REJECTED</option>
-              <option>CONVERTED</option>
-            </select>
-          </Field>
+      <div className={cx(cardCls, "mb-4 p-4")}>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-44">
+            <Field label="Status">
+              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="">All statuses</option>
+                <option>SUBMITTED</option>
+                <option>UNDER_REVIEW</option>
+                <option>APPROVED</option>
+                <option>REJECTED</option>
+                <option>CONVERTED</option>
+              </Select>
+            </Field>
+          </div>
         </div>
-        <p className="flex-1 text-sm text-gray-500">
+        <p className="mt-3 text-sm leading-relaxed text-gray-600">
           Applicants can track their own application at <strong>/operator-application</strong> using their reference number and contact email.
         </p>
       </div>
@@ -385,12 +388,12 @@ export default function OperatorApplications() {
                 <input className={inputCls} value={convertForm.licenseNumber} onChange={setConvertField("licenseNumber")} />
               </Field>
               <Field label="Licence status">
-                <select className={inputCls} value={convertForm.licenseStatus} onChange={setConvertField("licenseStatus")}>
+                <Select value={convertForm.licenseStatus} onChange={setConvertField("licenseStatus")}>
                   <option>PENDING</option>
                   <option>VALID</option>
                   <option>EXPIRED</option>
                   <option>SUSPENDED</option>
-                </select>
+                </Select>
               </Field>
               <Field label="District">
                 <input className={inputCls} value={convertForm.district} onChange={setConvertField("district")} />

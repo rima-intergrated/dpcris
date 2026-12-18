@@ -19,6 +19,7 @@ import {
   ParcelStatusBadge,
   SlaBadge,
   Spinner,
+  Select,
 } from "../components/ui";
 
 const STATUSES = ["REGISTERED", "DISPATCHED", "IN_TRANSIT", "ARRIVED", "COLLECTED", "RETURNED", "CANCELLED"];
@@ -126,53 +127,60 @@ export default function Parcels() {
 
       <ErrorBanner message={error} onRetry={() => load(pagination.page)} />
 
-      <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div className="min-w-44 flex-1">
-          <Field label="Search tracking ID, scan QR, or phone" hint="Press Enter or Apply search to run this search. Status filters apply immediately.">
-            <input
-              className={inputCls}
-              type="search"
-              enterKeyHint="search"
-              value={filters.search}
-              onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, search: e.target.value }))}
-              placeholder="MW-MPS-2026-000001-X or scan..."
-              onKeyDown={(e) => e.key === "Enter" && load(1)}
-            />
-          </Field>
-        </div>
-        <div>
-          <Field label="Status">
-            <select className={inputCls} value={filters.status} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
-              <option value="">All statuses</option>
-              {STATUSES.map((optionValue) => (
-                <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <div>
-          <Field label="SLA">
-            <select className={inputCls} value={filters.slaStatus} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, slaStatus: e.target.value }))}>
-              <option value="">All SLA</option>
-              {SLA_STATUSES.map((optionValue) => (
-                <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        {isMacra ? (
-          <div>
-            <Field label="Operator">
-              <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
-                <option value="">All operators</option>
-                {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
-                ))}
-              </select>
+      <div className={cx(cardCls, "mb-4 p-4")}>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full min-w-44 flex-1">
+            <Field label="Search tracking ID, scan QR, or phone">
+              <input
+                className={inputCls}
+                type="search"
+                enterKeyHint="search"
+                value={filters.search}
+                onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, search: e.target.value }))}
+                placeholder="MW-MPS-2026-000001-X or scan..."
+                onKeyDown={(e) => e.key === "Enter" && load(1)}
+              />
             </Field>
           </div>
-        ) : null}
-        <button onClick={() => load(1)} className={btnGhost}>Apply search</button>
+          <div className="w-full sm:w-44">
+            <Field label="Status">
+              <Select value={filters.status} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
+                <option value="">All statuses</option>
+                {STATUSES.map((optionValue) => (
+                  <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="w-full sm:w-40">
+            <Field label="SLA">
+              <Select value={filters.slaStatus} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, slaStatus: e.target.value }))}>
+                <option value="">All SLA</option>
+                {SLA_STATUSES.map((optionValue) => (
+                  <option key={optionValue} value={optionValue}>{prettyEnum(optionValue)}</option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          {isMacra ? (
+            <div className="w-full sm:w-64">
+              <Field label="Operator">
+                <Select value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
+                  <option value="">All operators</option>
+                  {operators.map((operatorOption) => (
+                    <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : null}
+          <button onClick={() => load(1)} className={cx(btnGhost, "w-full shrink-0 justify-center sm:w-auto")}>
+            Apply search
+          </button>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-gray-600">
+          Press Enter or Apply search to run this search. Status filters apply immediately.
+        </p>
       </div>
 
       {loading ? (

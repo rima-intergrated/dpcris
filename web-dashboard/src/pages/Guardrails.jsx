@@ -17,6 +17,7 @@ import {
   PageHeader,
   SeverityBadge,
   Spinner,
+  Select,
 } from "../components/ui";
 
 export default function Guardrails() {
@@ -106,41 +107,43 @@ export default function Guardrails() {
         </p>
       ) : null}
 
-      <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div>
-          <Field label="Status">
-            <select className={inputCls} value={filters.status} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
-              <option value="">All statuses</option>
-              <option value="TRIGGERED">Triggered</option>
-              <option value="OVERRIDDEN">Overridden</option>
-              <option value="RESOLVED">Resolved</option>
-            </select>
-          </Field>
-        </div>
-        <div>
-          <Field label="Severity">
-            <select className={inputCls} value={filters.severity} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, severity: e.target.value }))}>
-              <option value="">All severities</option>
-              <option>LOW</option>
-              <option>MEDIUM</option>
-              <option>HIGH</option>
-              <option>CRITICAL</option>
-            </select>
-          </Field>
-        </div>
-        {isMacra ? (
-          <div>
-            <Field label="Operator">
-              <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
-                <option value="">All operators</option>
-                {operators.map((operatorOption) => (
-                  <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
-                ))}
-              </select>
+      <div className={cx(cardCls, "mb-4 p-4")}>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-44">
+            <Field label="Status">
+              <Select value={filters.status} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, status: e.target.value }))}>
+                <option value="">All statuses</option>
+                <option value="TRIGGERED">Triggered</option>
+                <option value="OVERRIDDEN">Overridden</option>
+                <option value="RESOLVED">Resolved</option>
+              </Select>
             </Field>
           </div>
-        ) : null}
-        <span className="pb-2 text-xs text-gray-400">Operator admins see only their own tenant&apos;s guardrails.</span>
+          <div className="w-full sm:w-44">
+            <Field label="Severity">
+              <Select value={filters.severity} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, severity: e.target.value }))}>
+                <option value="">All severities</option>
+                <option>LOW</option>
+                <option>MEDIUM</option>
+                <option>HIGH</option>
+                <option>CRITICAL</option>
+              </Select>
+            </Field>
+          </div>
+          {isMacra ? (
+            <div className="w-full sm:w-64">
+              <Field label="Operator">
+                <Select value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
+                  <option value="">All operators</option>
+                  {operators.map((operatorOption) => (
+                    <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : null}
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-gray-600">Operator admins see only their own tenant&apos;s guardrails.</p>
       </div>
 
       {loading ? (

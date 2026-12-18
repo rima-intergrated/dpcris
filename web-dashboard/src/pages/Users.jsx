@@ -16,6 +16,7 @@ import {
   Modal,
   PageHeader,
   Spinner,
+  Select,
 } from "../components/ui";
 
 const ALL_ROLES = ["MACRA_ADMIN", "MACRA_OFFICER", "OPERATOR_ADMIN", "FIELD_AGENT", "CONSUMER"];
@@ -201,38 +202,38 @@ export default function Users() {
       ) : null}
 
       <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div className="min-w-44">
+        <div className="w-full sm:w-44">
           <Field label="Role">
-            <select className={inputCls} value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+            <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
               <option value="">All roles</option>
               {(isOperatorAdmin ? ["FIELD_AGENT"] : ALL_ROLES).map((roleOption) => (
                 <option key={roleOption} value={roleOption}>{prettyEnum(roleOption)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
-        <div className="min-w-44">
+        <div className="w-full sm:w-44">
           <Field label="Status">
-            <select className={inputCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="">All statuses</option>
               <option>PENDING</option>
               <option>ACTIVE</option>
               <option>SUSPENDED</option>
               <option>DISABLED</option>
-            </select>
+            </Select>
           </Field>
         </div>
         {isMacra ? (
-          <div className="min-w-52 flex-1">
+          <div className="w-full flex-1 sm:min-w-52">
             <Field label="Operator">
-              <select className={inputCls} value={operatorFilter} onChange={(e) => setOperatorFilter(e.target.value)}>
+              <Select value={operatorFilter} onChange={(e) => setOperatorFilter(e.target.value)}>
                 <option value="">All operators (incl. MACRA)</option>
                 {operators.map((operatorOption) => (
                   <option key={operatorOption._id} value={operatorOption._id}>
                     {operatorOption.code} — {operatorOption.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
         ) : null}
@@ -350,11 +351,11 @@ export default function Users() {
             <strong> pending</strong> and cannot sign in until they do.
           </p>
           <Field label="Role">
-            <select className={inputCls} value={form.role} onChange={setFormField("role")} disabled={isOperatorAdmin}>
+            <Select value={form.role} onChange={setFormField("role")} disabled={isOperatorAdmin}>
               {roleOptions.map((roleOption) => (
                 <option key={roleOption} value={roleOption}>{prettyEnum(roleOption)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
           {needsOperator && isOperatorAdmin ? (
             <p className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">
@@ -363,14 +364,14 @@ export default function Users() {
           ) : null}
           {needsOperator && isMacra ? (
             <Field label="Operator">
-              <select className={inputCls} value={form.operatorId} onChange={setFormField("operatorId")}>
+              <Select value={form.operatorId} onChange={setFormField("operatorId")}>
                 <option value="">Select an operator…</option>
                 {operators.map((operatorOption) => (
                   <option key={operatorOption._id} value={operatorOption._id}>
                     {operatorOption.code} — {operatorOption.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : null}
         </div>

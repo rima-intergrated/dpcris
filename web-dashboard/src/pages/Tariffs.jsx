@@ -15,6 +15,7 @@ import {
   Modal,
   PageHeader,
   Spinner,
+  Select,
 } from "../components/ui";
 
 const SERVICES = ["STANDARD", "EXPRESS", "SAME_DAY", "OVERNIGHT", "ECONOMY"];
@@ -199,11 +200,11 @@ export default function Tariffs() {
             </Field>
           </div>
           <Field label="Service type">
-            <select className={inputCls} value={form.serviceType} onChange={(e) => setForm({ ...form, serviceType: e.target.value })}>
+            <Select value={form.serviceType} onChange={(e) => setForm({ ...form, serviceType: e.target.value })}>
               {SERVICES.map((serviceType) => (
                 <option key={serviceType} value={serviceType}>{prettyEnum(serviceType)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Weight band">
             <input className={inputCls} value={form.weightBand} onChange={(e) => setForm({ ...form, weightBand: e.target.value })} placeholder="0-1kg" />
@@ -225,12 +226,12 @@ export default function Tariffs() {
           </Field>
           {isMacra ? (
             <Field label="Scope">
-              <select className={inputCls} value={form.operatorId} onChange={(e) => setForm({ ...form, operatorId: e.target.value })}>
+              <Select value={form.operatorId} onChange={(e) => setForm({ ...form, operatorId: e.target.value })}>
                 <option value="">National (MACRA reference)</option>
                 {operators.map((operatorOption) => (
                   <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : null}
         </div>

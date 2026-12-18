@@ -13,6 +13,7 @@ import {
   JsonView,
   PageHeader,
   Spinner,
+  Select,
 } from "../components/ui";
 
 const ACTIONS = [
@@ -85,29 +86,29 @@ export default function AuditLogs() {
       <ErrorBanner message={error} onRetry={() => load(pagination.page)} />
 
       <div className={cx(cardCls, "mb-4 flex flex-wrap items-end gap-3 p-4")}>
-        <div>
+        <div className="w-full sm:w-56">
           <Field label="Action">
-            <select className={inputCls} value={filters.action} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, action: e.target.value }))}>
+            <Select value={filters.action} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, action: e.target.value }))}>
               <option value="">All actions</option>
               {ACTIONS.map((actionName) => (
                 <option key={actionName} value={actionName}>{prettyEnum(actionName)}</option>
               ))}
-            </select>
+            </Select>
           </Field>
         </div>
         {isMacra ? (
-          <div>
+          <div className="w-full sm:w-64">
             <Field label="Operator">
-              <select className={inputCls} value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
+              <Select value={filters.operatorId} onChange={(e) => setFilters((currentFilters) => ({ ...currentFilters, operatorId: e.target.value }))}>
                 <option value="">All operators</option>
                 {operators.map((operatorOption) => (
                   <option key={operatorOption._id} value={operatorOption._id}>{operatorOption.code} — {operatorOption.name}</option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
         ) : null}
-        <div className="min-w-44 flex-1">
+        <div className="w-full min-w-44 flex-1">
           <Field label="Entity type">
             <input
               className={inputCls}
@@ -118,7 +119,9 @@ export default function AuditLogs() {
             />
           </Field>
         </div>
-        <button onClick={() => load(1)} className={btnGhost}>Apply</button>
+        <button onClick={() => load(1)} className={cx(btnGhost, "w-full shrink-0 justify-center sm:w-auto")}>
+          Apply
+        </button>
       </div>
 
       {loading ? (
