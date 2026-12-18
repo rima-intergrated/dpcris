@@ -20,6 +20,16 @@ function maskPhone(value) {
   return `…${digits.slice(-3)}`;
 }
 
+const EVENT_DOT = {
+  REGISTERED: "bg-gray-400",
+  DISPATCHED: "bg-sky-500",
+  IN_TRANSIT: "bg-amber-500",
+  ARRIVED: "bg-emerald-500",
+  COLLECTED: "bg-emerald-600",
+  RETURNED: "bg-red-500",
+  CANCELLED: "bg-gray-400",
+};
+
 const NEXT_STEP = {
   REGISTERED: "Waiting to be dispatched from the origin branch.",
   DISPATCHED: "Handed to the courier — on its way toward the destination.",
@@ -453,7 +463,7 @@ export default function TrackPage() {
             <div className="mt-2 space-y-2">
               {(parcel.events || []).map((ev, i) => (
                 <div key={`${ev.eventTime}-${i}`} className="flex gap-3">
-                  <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-macra-red" aria-hidden="true" />
+                  <span className={cx("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", EVENT_DOT[ev.eventType] || "bg-gray-400")} aria-hidden="true" />
                   <div>
                     <p className="text-sm font-bold text-gray-900">{prettyEnum(ev.eventType)}</p>
                     <p className="text-xs text-gray-600">

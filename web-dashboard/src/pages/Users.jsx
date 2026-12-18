@@ -272,7 +272,7 @@ export default function Users() {
                         {rowOperator ? `${rowOperator.code} — ${rowOperator.name}` : userRow.role.startsWith("MACRA") ? "MACRA" : "—"}
                       </td>
                       <td className="px-4 py-3">
-                        <Badge tone={userRow.status === "ACTIVE" ? "ink" : userRow.status === "PENDING" ? "muted" : "redSoft"}>{prettyEnum(userRow.status)}</Badge>
+                        <Badge tone={userRow.status === "ACTIVE" ? "success" : userRow.status === "PENDING" ? "warning" : "danger"} dot>{prettyEnum(userRow.status)}</Badge>
                       </td>
                       <td className="px-4 py-3 text-gray-600">{dateTime(userRow.lastLoginAt)}</td>
                       <td className="px-4 py-3 text-right">

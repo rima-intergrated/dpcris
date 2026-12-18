@@ -47,7 +47,7 @@ import {
   StatCard,
 } from "../components/ui";
 
-const SLA_COLORS = { ON_TIME: "#424242", AT_RISK: "rgba(254,0,2,0.45)", DELAYED: "#FE0002", UNKNOWN: "#FFFFFF" };
+const SLA_COLORS = { ON_TIME: "#059669", AT_RISK: "#D97706", DELAYED: "#DC2626", UNKNOWN: "#CFCFCF" };
 const CHART_RED = "#FE0002";
 const CHART_GRAY = "#424242";
 const CHART_GRAY_SOFT = "#9E9E9E";

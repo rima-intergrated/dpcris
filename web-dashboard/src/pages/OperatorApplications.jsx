@@ -19,10 +19,10 @@ import {
 import ShareLinkPanel from "../components/ShareLinkPanel";
 
 const STATUS_TONES = {
-  SUBMITTED: "muted",
-  UNDER_REVIEW: "outline",
-  APPROVED: "ink",
-  REJECTED: "red",
+  SUBMITTED: "warning",
+  UNDER_REVIEW: "info",
+  APPROVED: "success",
+  REJECTED: "danger",
   CONVERTED: "graySoft",
 };
 

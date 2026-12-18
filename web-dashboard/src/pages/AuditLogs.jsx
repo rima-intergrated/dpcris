@@ -27,7 +27,7 @@ const ACTIONS = [
   "API_KEY_CREATED", "API_KEY_REVOKED", "SYSTEM",
 ];
 
-const SEVERITY_TONES = { INFO: "outline", WARN: "redSoft", CRITICAL: "red" };
+const SEVERITY_TONES = { INFO: "info", WARN: "warning", CRITICAL: "danger" };
 
 export default function AuditLogs() {
   const { hasRole } = useAuth();

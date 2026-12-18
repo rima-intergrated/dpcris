@@ -161,14 +161,22 @@ export function ConsentRow({ value, onChange }) {
 }
 
 export function StatusBadge({ status }) {
-  const tone =
-    status === "COLLECTED" ? COLORS.ink :
-    status === "ARRIVED" ? COLORS.gray700 :
-    status === "DELAYED" ? COLORS.primaryDark :
-    status === "AT_RISK" ? "rgba(254,0,2,0.55)" : COLORS.textSecondary;
+  // Semantic status tints (same hues as web/field): green = arrived/collected
+  // or on-time, amber = in-transit/at-risk, blue = dispatched, red = returned/delayed.
+  const tones = {
+    COLLECTED: { bg: "#E6F4EA", fg: "#137333" },
+    ARRIVED: { bg: "#E6F4EA", fg: "#137333" },
+    ON_TIME: { bg: "#E6F4EA", fg: "#137333" },
+    IN_TRANSIT: { bg: "#FEF3C7", fg: "#92400E" },
+    AT_RISK: { bg: "#FEF3C7", fg: "#92400E" },
+    DISPATCHED: { bg: "#E8F0FE", fg: "#1A56DB" },
+    RETURNED: { bg: "#FDECEC", fg: "#B3261E" },
+    DELAYED: { bg: "#FDECEC", fg: "#B3261E" },
+  };
+  const tone = tones[status] || { bg: COLORS.surface, fg: COLORS.textSecondary };
   return (
-    <View style={[styles.badge, { backgroundColor: COLORS.surface }]}>
-      <Text style={[styles.badgeText, { color: tone }]}>{String(status || "").replaceAll("_", " ")}</Text>
+    <View style={[styles.badge, { backgroundColor: tone.bg }]}>
+      <Text style={[styles.badgeText, { color: tone.fg }]}>{String(status || "").replaceAll("_", " ")}</Text>
     </View>
   );
 }

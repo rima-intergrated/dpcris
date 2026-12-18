@@ -3,11 +3,31 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } 
 import { api } from "../services/api";
 import { COLORS, FONTS, styles } from "../components/ui";
 
+// Semantic status tints (same hues as the web badges): green = arrived/
+// collected, amber = in transit, blue = dispatched, red = returned/delayed.
 function badgeTone(status) {
   switch (status) {
-    case "IN_TRANSIT": return COLORS.primaryDark;
-    case "DELAYED": return COLORS.primaryDark;
-    default: return COLORS.ink;
+    case "COLLECTED":
+    case "ARRIVED":
+      return { backgroundColor: "#E6F4EA", color: "#137333" };
+    case "IN_TRANSIT":
+      return { backgroundColor: "#FEF3C7", color: "#92400E" };
+    case "DISPATCHED":
+      return { backgroundColor: "#E8F0FE", color: "#1A56DB" };
+    case "RETURNED":
+    case "DELAYED":
+      return { backgroundColor: "#FDECEC", color: "#B3261E" };
+    default:
+      return { backgroundColor: COLORS.surface, color: COLORS.ink };
+  }
+}
+
+function slaColor(slaStatus) {
+  switch (slaStatus) {
+    case "ON_TIME": return "#137333";
+    case "AT_RISK": return "#92400E";
+    case "DELAYED": return "#B3261E";
+    default: return COLORS.textSecondary;
   }
 }
 
@@ -74,14 +94,17 @@ export default function ParcelsScreen() {
         <View key={parcelRow._id} style={styles.card}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
             <Text style={{ flexShrink: 1, fontFamily: FONTS.extraBold, fontWeight: "800", fontSize: 15, color: COLORS.ink }}>{parcelRow.trackingId}</Text>
-            <View style={[styles.badge, { backgroundColor: "#F1F1F1" }]}>
-              <Text style={[styles.badgeText, { color: badgeTone(parcelRow.currentStatus) }]}>
+            <View style={[styles.badge, { backgroundColor: badgeTone(parcelRow.currentStatus).backgroundColor }]}>
+              <Text style={[styles.badgeText, { color: badgeTone(parcelRow.currentStatus).color }]}>
                 {String(parcelRow.currentStatus).replaceAll("_", " ")}
               </Text>
             </View>
           </View>
           <Text style={{ fontFamily: FONTS.regular, fontSize: 14, lineHeight: 19, color: COLORS.textSecondary }}>
-            {parcelRow.originDistrict} &gt; {parcelRow.destinationDistrict} · {String(parcelRow.serviceType).replaceAll("_", " ")} · SLA {String(parcelRow.slaStatus).replaceAll("_", " ")}
+            {parcelRow.originDistrict} &gt; {parcelRow.destinationDistrict} · {String(parcelRow.serviceType).replaceAll("_", " ")} · SLA{" "}
+            <Text style={{ fontFamily: FONTS.semiBold, color: slaColor(parcelRow.slaStatus) }}>
+              {String(parcelRow.slaStatus).replaceAll("_", " ")}
+            </Text>
           </Text>
           <Text style={{ fontFamily: FONTS.regular, fontSize: 13, color: COLORS.gray600 }}>
             {new Date(parcelRow.createdAt).toLocaleString()} · {parcelRow.receiverName} · MWK {parcelRow.appliedTariffMwk}

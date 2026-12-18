@@ -137,7 +137,7 @@ export default function Tariffs() {
                   <tr key={tariff._id} className="border-b border-gray-100 last:border-0">
                     <td className="px-4 py-3 font-medium text-gray-900">{tariff.name}</td>
                     <td className="px-4 py-3">
-                      <Badge tone={tariff.operatorId ? "black" : "muted"}>{operatorCodeFor(tariff.operatorId)}</Badge>
+                      <Badge tone={tariff.operatorId ? "ink" : "muted"}>{operatorCodeFor(tariff.operatorId)}</Badge>
                     </td>
                     <td className="px-4 py-3 text-gray-700">
                       {prettyEnum(tariff.serviceType)} · {tariff.originZone} → {tariff.destinationZone} · {tariff.weightBand}
@@ -151,7 +151,15 @@ export default function Tariffs() {
                       {tariff.effectiveTo ? ` → ${dateOnly(tariff.effectiveTo)}` : " → open"}
                     </td>
                     <td className="px-4 py-3">
-                      {tariff.isActive ? <Badge tone="ink">Active</Badge> : <Badge tone="muted">Inactive</Badge>}
+                      {tariff.isActive ? (
+                        <Badge tone="success" dot>
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge tone="muted" dot>
+                          Inactive
+                        </Badge>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       {tariff.isActive ? (

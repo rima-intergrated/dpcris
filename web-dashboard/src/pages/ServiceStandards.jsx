@@ -118,7 +118,15 @@ export default function ServiceStandards() {
             <div key={rule._id} className={cx(cardCls, "p-4")}>
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-bold text-gray-900">{rule.name}</h3>
-                {rule.isActive ? <Badge tone="ink">Active</Badge> : <Badge tone="muted">Inactive</Badge>}
+                {rule.isActive ? (
+                        <Badge tone="success" dot>
+                          Active
+                        </Badge>
+                      ) : (
+                        <Badge tone="muted" dot>
+                          Inactive
+                        </Badge>
+                      )}
               </div>
               <dl className="mt-3 space-y-1.5 text-sm">
                 <div className="flex justify-between"><dt className="text-gray-600">Scope</dt><dd>{operatorCodeFor(rule.operatorId)}</dd></div>

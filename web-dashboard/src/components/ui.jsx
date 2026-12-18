@@ -21,6 +21,11 @@ export const btnGhost = `inline-flex min-h-11 items-center gap-2 rounded-xl bord
 export const btnDanger = `inline-flex min-h-11 items-center gap-2 rounded-xl bg-macra-redDeep px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDark disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
 export const cardCls = "rounded-2xl border border-gray-200 bg-white shadow-sm";
 
+// Semantic status tones (soft tints, dark text — WCAG AA on the tint):
+// success = emerald, warning = amber, info = sky, danger = red, plus neutrals.
+// Status is the one place hues beyond MACRA red/charcoal are used, so state
+// (delivered / at-risk / delayed / in-transit…) reads at a glance like modern
+// tracking apps; all non-status chrome stays MACRA red/charcoal/gray.
 const TONES = {
   red: "bg-macra-redDark text-white ring-macra-redDark",
   ink: "bg-gray-800 text-white ring-gray-800",
@@ -28,72 +33,107 @@ const TONES = {
   graySoft: "bg-gray-100 text-gray-700 ring-gray-300",
   outline: "bg-white text-gray-700 ring-gray-300",
   muted: "bg-gray-100 text-gray-600 ring-gray-200",
+  success: "bg-emerald-50 text-emerald-800 ring-emerald-600/25",
+  warning: "bg-amber-50 text-amber-800 ring-amber-600/30",
+  danger: "bg-red-50 text-red-800 ring-red-600/25",
+  info: "bg-sky-50 text-sky-800 ring-sky-600/25",
 };
 
-export function Badge({ tone = "muted", children, className }) {
+export function Badge({ tone = "muted", children, className, dot = false }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset",
         TONES[tone] || TONES.muted,
         className
       )}
     >
+      {dot ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" /> : null}
       {children}
     </span>
   );
 }
 
+// Parcel lifecycle: neutral when created, blue when handed over/in network
+// motion is amber while moving, green at destination and on collection.
 const PARCEL_TONES = {
-  REGISTERED: "outline",
-  DISPATCHED: "graySoft",
-  IN_TRANSIT: "redSoft",
-  ARRIVED: "graySoft",
-  COLLECTED: "ink",
-  RETURNED: "red",
+  REGISTERED: "graySoft",
+  DISPATCHED: "info",
+  IN_TRANSIT: "warning",
+  ARRIVED: "success",
+  COLLECTED: "success",
+  RETURNED: "danger",
   CANCELLED: "muted",
 };
 export function ParcelStatusBadge({ status }) {
-  return <Badge tone={PARCEL_TONES[status] || "muted"}>{prettyEnum(status)}</Badge>;
+  return (
+    <Badge tone={PARCEL_TONES[status] || "muted"} dot>
+      {prettyEnum(status)}
+    </Badge>
+  );
 }
 
-const SLA_TONES = { ON_TIME: "ink", AT_RISK: "redSoft", DELAYED: "red", UNKNOWN: "muted" };
+const SLA_TONES = { ON_TIME: "success", AT_RISK: "warning", DELAYED: "danger", UNKNOWN: "muted" };
 export function SlaBadge({ status }) {
-  return <Badge tone={SLA_TONES[status] || "muted"}>{prettyEnum(status)}</Badge>;
+  return (
+    <Badge tone={SLA_TONES[status] || "muted"} dot>
+      {prettyEnum(status)}
+    </Badge>
+  );
 }
 
-const LICENSE_TONES = { VALID: "ink", EXPIRED: "redSoft", SUSPENDED: "red", PENDING: "muted" };
+const LICENSE_TONES = { VALID: "success", EXPIRED: "warning", SUSPENDED: "danger", PENDING: "muted" };
 export function LicenseBadge({ status }) {
-  return <Badge tone={LICENSE_TONES[status] || "muted"}>{prettyEnum(status)}</Badge>;
+  return (
+    <Badge tone={LICENSE_TONES[status] || "muted"} dot>
+      {prettyEnum(status)}
+    </Badge>
+  );
 }
 
-const SEVERITY_TONES = { LOW: "muted", MEDIUM: "outline", HIGH: "redSoft", CRITICAL: "red" };
+const SEVERITY_TONES = { LOW: "muted", MEDIUM: "info", HIGH: "warning", CRITICAL: "danger" };
 export function SeverityBadge({ severity }) {
-  return <Badge tone={SEVERITY_TONES[severity] || "muted"}>{prettyEnum(severity)}</Badge>;
+  return (
+    <Badge tone={SEVERITY_TONES[severity] || "muted"} dot>
+      {prettyEnum(severity)}
+    </Badge>
+  );
 }
 
 const COMPLAINT_TONES = {
-  OPEN: "redSoft",
-  UNDER_REVIEW: "outline",
-  ESCALATED: "red",
-  RESOLVED: "ink",
+  OPEN: "warning",
+  UNDER_REVIEW: "info",
+  ESCALATED: "danger",
+  RESOLVED: "success",
   CLOSED: "muted",
-  REJECTED: "muted",
+  REJECTED: "danger",
 };
 export function ComplaintStatusBadge({ status }) {
-  return <Badge tone={COMPLAINT_TONES[status] || "muted"}>{prettyEnum(status)}</Badge>;
+  return (
+    <Badge tone={COMPLAINT_TONES[status] || "muted"} dot>
+      {prettyEnum(status)}
+    </Badge>
+  );
 }
 
 export function GuardrailStatusBadge({ status }) {
-  const tones = { TRIGGERED: "red", OVERRIDDEN: "redSoft", RESOLVED: "ink" };
-  return <Badge tone={tones[status] || "muted"}>{prettyEnum(status)}</Badge>;
+  const tones = { TRIGGERED: "danger", OVERRIDDEN: "warning", RESOLVED: "success" };
+  return (
+    <Badge tone={tones[status] || "muted"} dot>
+      {prettyEnum(status)}
+    </Badge>
+  );
 }
 
 export function ConsentBadge({ consent }) {
   return consent ? (
-    <Badge tone="ink">Consent: Yes</Badge>
+    <Badge tone="success" dot>
+      Consent: Yes
+    </Badge>
   ) : (
-    <Badge tone="muted">Consent: No</Badge>
+    <Badge tone="muted" dot>
+      Consent: No
+    </Badge>
   );
 }
 
