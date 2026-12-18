@@ -342,7 +342,7 @@ export default function Operators() {
                 {filtered.map((operatorRow) => (
                   <Fragment key={operatorRow.operatorId}>
                     <tr
-                      className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-redDark"
+                      className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-charcoal"
                       tabIndex={0}
                       role="button"
                       aria-expanded={expanded === operatorRow.operatorId}
@@ -475,7 +475,7 @@ export default function Operators() {
         }
       >
         {wizardError ? (
-          <p className="mb-4 rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{wizardError}</p>
+          <p className="mb-4 rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{wizardError}</p>
         ) : null}
 
         {wizardStep === 1 ? (

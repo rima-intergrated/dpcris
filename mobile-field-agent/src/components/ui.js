@@ -72,7 +72,7 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.ink,
   },
-  inputError: { borderColor: COLORS.primaryDark, borderWidth: 2 },
+  inputError: { borderColor: COLORS.charcoal, borderWidth: 2 },
   errorText: { fontFamily: FONTS.semiBold, fontSize: 13, fontWeight: "600", color: COLORS.primaryDark },
   btn: {
     // primaryDark (#C40002) gives white text ~6.3:1 contrast outdoors vs ~4:1 on the bright brand red.
@@ -101,7 +101,7 @@ export const styles = StyleSheet.create({
     borderColor: COLORS.borderStrong,
     backgroundColor: COLORS.white,
   },
-  chipActive: { backgroundColor: COLORS.primaryDark, borderColor: COLORS.primaryDark },
+  chipActive: { backgroundColor: COLORS.primaryDark, borderColor: "transparent" },
   chipText: { fontFamily: FONTS.semiBold, fontSize: 14, fontWeight: "600", color: COLORS.ink },
   chipTextActive: { fontFamily: FONTS.semiBold, color: COLORS.white },
   badge: {
@@ -112,9 +112,9 @@ export const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
   },
   badgeText: { fontFamily: FONTS.bold, fontSize: 12, fontWeight: "700", color: COLORS.ink },
-  bannerError: { backgroundColor: "#FDECEC", borderColor: COLORS.primaryDark, borderWidth: 1.5, borderRadius: 12, padding: 14 },
+  bannerError: { backgroundColor: "#FDECEC", borderColor: COLORS.charcoal, borderWidth: 1.5, borderRadius: 12, padding: 14 },
   bannerOk: { backgroundColor: COLORS.surface, borderColor: COLORS.gray400, borderWidth: 1.5, borderRadius: 12, padding: 14 },
-  bannerWarn: { backgroundColor: "#FFF4E5", borderColor: COLORS.primaryDark, borderWidth: 1.5, borderRadius: 12, padding: 14 },
+  bannerWarn: { backgroundColor: "#FFF4E5", borderColor: COLORS.charcoal, borderWidth: 1.5, borderRadius: 12, padding: 14 },
   bannerText: { fontFamily: FONTS.medium, fontSize: 14, lineHeight: 20, color: COLORS.ink },
 });
 

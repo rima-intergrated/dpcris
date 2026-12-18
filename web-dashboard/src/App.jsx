@@ -40,7 +40,7 @@ function RequireAuth({ children, roles = COMMAND_ROLES }) {
   if (roles.length && !hasRole(...roles)) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="max-w-md rounded-2xl border border-macra-red/30 bg-macra-red/10 p-6 text-center">
+        <div className="max-w-md rounded-2xl border border-gray-300 bg-macra-red/10 p-6 text-center">
           <h1 className="text-lg font-bold text-gray-900">Access restricted</h1>
           <p className="mt-2 text-sm text-gray-700">
             The MACRA Command Centre is for MACRA officers and operator administrators. Your role ({user.role}) cannot

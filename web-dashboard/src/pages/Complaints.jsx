@@ -489,7 +489,7 @@ export default function Complaints() {
                 {items.map((complaintRow) => (
                   <tr
                     key={complaintRow._id}
-                    className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-redDark"
+                    className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-charcoal"
                     tabIndex={0}
                     role="button"
                     aria-label={`Open complaint ${complaintRow.referenceNo}`}

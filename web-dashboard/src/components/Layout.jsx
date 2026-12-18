@@ -20,7 +20,7 @@ import { api } from "../services/api";
 import { cx, prettyEnum } from "../utils/format";
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
 
 const NAV = [
   { to: "/", label: "Command Overview", icon: Gauge, end: true },
@@ -158,13 +158,13 @@ export default function Layout() {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r-4 border-macra-red bg-macra-charcoal lg:block">{navContent}</aside>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-white/10 bg-macra-charcoal lg:block">{navContent}</aside>
 
       {/* Mobile drawer */}
       {open ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-gray-900/60" onClick={() => setOpen(false)} aria-hidden="true" />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r-4 border-macra-red bg-macra-charcoal shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-white/10 bg-macra-charcoal shadow-2xl">
             <button
               onClick={() => setOpen(false)}
               className={`absolute right-2 top-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-white/10 ${FOCUS_RING}`}
@@ -178,7 +178,7 @@ export default function Layout() {
       ) : null}
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b-2 border-macra-red bg-macra-charcoal px-3 py-2 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-white/10 bg-macra-charcoal px-3 py-2 lg:hidden">
           <button
             onClick={() => setOpen(true)}
             className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-white hover:bg-white/10 ${FOCUS_RING}`}

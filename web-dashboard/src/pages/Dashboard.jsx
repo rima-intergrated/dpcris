@@ -139,7 +139,7 @@ export default function Dashboard() {
             <button
               onClick={() => setLive((v) => !v)}
               aria-pressed={live}
-              className={cx(btnGhost, live && "border-macra-red bg-macra-red/10 text-macra-redDark")}
+              className={cx(btnGhost, live && "border-macra-charcoal bg-macra-red/10 text-macra-redDark")}
               title={live ? "Pause live polling" : "Resume live polling (every 15s)"}
             >
               {live ? <Pause size={16} /> : <Play size={16} />}

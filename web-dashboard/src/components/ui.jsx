@@ -8,22 +8,23 @@ import { cx, prettyEnum } from "../utils/format";
 // bright brand red (#FE0002, white text 4.03:1) so buttons/badges pass WCAG AA; the bright
 // red stays for large graphic fills (logo mark, focus rings, accents).
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
 
 // min-h-11 (44px) = WCAG touch target; text-base on mobile prevents iOS Safari focus auto-zoom.
-export const inputCls = `min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-800 shadow-sm outline-none transition focus:border-macra-red focus:ring-2 focus:ring-macra-red/25 sm:text-sm`;
+export const inputCls = `min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-800 shadow-sm outline-none transition focus:border-gray-600 focus:ring-2 focus:ring-macra-charcoal/25 sm:text-sm`;
 export const labelCls = "mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-600";
 export const btnPrimary = `inline-flex min-h-11 items-center gap-2 rounded-lg bg-macra-redDark px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDeep disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
 export const btnBlack = `inline-flex min-h-11 items-center gap-2 rounded-lg bg-macra-charcoal px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDeep disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
 export const btnGhost = `inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
-// Destructive actions read as outlined red (not a second identical solid-primary button).
-export const btnDanger = `inline-flex min-h-11 items-center gap-2 rounded-lg border-2 border-macra-redDark bg-white px-4 py-2 text-sm font-semibold text-macra-redDark shadow-sm transition hover:bg-macra-red/10 disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
+// Destructive actions use a deep-red solid fill (no border) to stay distinct
+// from the primary redDark button.
+export const btnDanger = `inline-flex min-h-11 items-center gap-2 rounded-lg bg-macra-redDeep px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-macra-redDark disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING}`;
 export const cardCls = "rounded-xl border border-gray-200 bg-white shadow-card";
 
 const TONES = {
   red: "bg-macra-redDark text-white ring-macra-redDark",
   ink: "bg-gray-800 text-white ring-gray-800",
-  redSoft: "bg-macra-red/10 text-macra-redDark ring-macra-red/30",
+  redSoft: "bg-macra-red/10 text-macra-redDark ring-gray-300",
   graySoft: "bg-gray-100 text-gray-700 ring-gray-300",
   outline: "bg-white text-gray-700 ring-gray-300",
   muted: "bg-gray-100 text-gray-600 ring-gray-200",
@@ -137,7 +138,7 @@ export function EmptyState({ title, hint, action }) {
 export function ErrorBanner({ message, onRetry }) {
   if (!message) return null;
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-xl border border-macra-red/30 bg-macra-red/10 px-4 py-3 text-sm text-gray-800">
+    <div role="alert" className="flex items-start gap-3 rounded-xl border border-gray-300 bg-macra-red/10 px-4 py-3 text-sm text-gray-800">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-macra-redDark" aria-hidden="true" />
       <div className="flex-1">{message}</div>
       {onRetry ? (
@@ -287,7 +288,7 @@ export function Field({ label, children, hint, id, required }) {
 export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div className="border-l-4 border-macra-red pl-4">
+      <div>
         <h1 className="break-words text-xl font-bold text-gray-900 sm:text-2xl">{title}</h1>
         {subtitle ? <p className="mt-1 max-w-2xl text-sm leading-relaxed text-gray-600">{subtitle}</p> : null}
       </div>

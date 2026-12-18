@@ -13,7 +13,7 @@ const TABS = [
 ];
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
 
 /**
  * Consumer PWA shell (replaces the mobile-consumer Expo app): public parcel
@@ -40,7 +40,7 @@ export default function ConsumerLayout() {
       >
         Skip to main content
       </a>
-      <header className="sticky top-0 z-20 border-b-2 border-macra-red bg-macra-charcoal shadow-[0_2px_10px_rgba(33,33,33,0.25)]">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-macra-charcoal shadow-[0_2px_10px_rgba(33,33,33,0.25)]">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4 pb-2 pt-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-macra-red text-xl font-extrabold text-white" aria-hidden="true">
@@ -71,7 +71,7 @@ export default function ConsumerLayout() {
                 cx(
                   `flex min-h-11 flex-1 items-center justify-center gap-1 rounded-t-lg px-1 py-2.5 text-xs font-semibold transition sm:gap-1.5 sm:px-2 sm:text-sm ${FOCUS_RING}`,
                   isActive
-                    ? "bg-white/10 text-white shadow-[inset_0_-3px_0_0_#FE0002]"
+                    ? "bg-white/10 font-bold text-white"
                     : "text-gray-300 hover:bg-white/5 hover:text-white"
                 )
               }

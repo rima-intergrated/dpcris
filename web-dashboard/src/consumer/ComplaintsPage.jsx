@@ -23,7 +23,7 @@ import { cx, prettyEnum } from "../utils/format";
 const CATEGORIES = ["DELAY", "LOSS", "DAMAGE", "OVERCHARGE", "MISCONDUCT", "OTHER"];
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
 
 function formatFileSize(bytes) {
   if (!bytes && bytes !== 0) return "";
@@ -219,7 +219,7 @@ export default function ComplaintsPage() {
                 aria-pressed={category === option}
                 className={cx(
                   `inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold ring-1 ring-inset transition ${FOCUS_RING}`,
-                  category === option ? "bg-macra-redDark text-white ring-macra-redDark" : "bg-white text-gray-700 ring-gray-300 hover:ring-macra-redDark"
+                  category === option ? "bg-macra-redDark text-white ring-macra-redDark" : "bg-white text-gray-700 ring-gray-300 hover:ring-macra-charcoal"
                 )}
               >
                 {prettyEnum(option)}
@@ -254,7 +254,7 @@ export default function ComplaintsPage() {
           <span className={labelCls} id="complaint-evidence-label">Evidence — photo, PDF or text file (optional)</span>
           <label
             htmlFor="complaint-evidence-input"
-            className={cx(btnGhost, "w-full cursor-pointer justify-center focus-within:outline-none focus-within:ring-2 focus-within:ring-macra-redDark focus-within:ring-offset-2")}
+            className={cx(btnGhost, "w-full cursor-pointer justify-center focus-within:outline-none focus-within:ring-2 focus-within:ring-macra-charcoal focus-within:ring-offset-2")}
           >
             <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 truncate">
@@ -322,7 +322,7 @@ export default function ComplaintsPage() {
                   disabled={ratingBusyId === complaintRow._id}
                   onClick={() => rate(complaintRow._id, starValue)}
                   className={cx(
-                    `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark disabled:opacity-60 ${FOCUS_RING}`,
+                    `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal disabled:opacity-60 ${FOCUS_RING}`,
                     starValue <= (complaintRow.rating || 0) ? "text-macra-red" : "text-gray-500"
                   )}
                 >

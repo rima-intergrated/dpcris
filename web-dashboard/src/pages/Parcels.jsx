@@ -197,7 +197,7 @@ export default function Parcels() {
                 {items.map((parcelRow) => (
                   <tr
                     key={parcelRow._id}
-                    className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-redDark"
+                    className="cursor-pointer border-b border-gray-100 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-macra-charcoal"
                     tabIndex={0}
                     role="button"
                     aria-label={`Open parcel ${parcelRow.trackingId}`}
@@ -317,7 +317,7 @@ export default function Parcels() {
                   {events.map((ev, idx) => (
                     <li key={ev._id} className="relative flex gap-3 pb-4 last:pb-0">
                       {idx < events.length - 1 ? <span className="absolute left-[7px] top-4 h-full w-px bg-gray-100" /> : null}
-                      <span className="z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-macra-red bg-white" />
+                      <span className="z-10 mt-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-macra-charcoal bg-white" />
                       <div className="flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <ParcelStatusBadge status={ev.eventType} />

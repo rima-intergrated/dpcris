@@ -178,7 +178,7 @@ export default function OperatorApplicationForm() {
             </label>
 
             {error ? (
-              <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+              <p className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
             ) : null}
             <button type="submit" disabled={busy || !form.declarationAccepted} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -206,7 +206,7 @@ export default function OperatorApplicationForm() {
             </div>
           ) : null}
           {trackError ? (
-            <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{trackError}</p>
+            <p className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{trackError}</p>
           ) : null}
           <button type="submit" disabled={trackingBusy} className={cx(btnPrimary, "justify-center px-4 py-2")}>
             {trackingBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

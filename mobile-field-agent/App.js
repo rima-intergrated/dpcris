@@ -153,7 +153,7 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.background }}>
       <StatusBar style="light" />
-      <View style={{ backgroundColor: COLORS.charcoal, borderBottomWidth: 3, borderBottomColor: COLORS.primary, paddingHorizontal: 16, paddingTop: 48, paddingBottom: 12 }}>
+      <View style={{ backgroundColor: COLORS.charcoal, borderBottomWidth: 1.5, borderBottomColor: COLORS.gray600, paddingHorizontal: 16, paddingTop: 48, paddingBottom: 12 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={{ fontFamily: FONTS.extraBold, color: COLORS.white, fontWeight: "800", fontSize: 17 }} numberOfLines={1}>
@@ -220,7 +220,6 @@ export default function App() {
                 backgroundColor: active ? "rgba(255,255,255,0.10)" : "transparent",
               })}
             >
-              <View style={{ position: "absolute", top: 0, left: "18%", right: "18%", height: 3, borderRadius: 2, backgroundColor: active ? COLORS.primary : "transparent" }} />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
                 <Text style={{ fontFamily: active ? FONTS.bold : FONTS.semiBold, fontWeight: active ? "800" : "600", color: active ? COLORS.white : COLORS.gray300, fontSize: 14 }}>
                   {tabItem.label}

@@ -170,7 +170,7 @@ export default function Guardrails() {
                       · {guardrailAction.operatorId?.code || "—"} · {dateTime(guardrailAction.createdAt)}
                     </p>
                     {guardrailAction.humanOverride ? (
-                      <div className="mt-2 rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-xs text-gray-800">
+                      <div className="mt-2 rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-xs text-gray-800">
                         <strong>Human override</strong> by {guardrailAction.overriddenById?.email || "MACRA officer"} on{" "}
                         {dateTime(guardrailAction.overriddenAt)}: “{guardrailAction.overrideReason}”
                       </div>
@@ -200,7 +200,7 @@ export default function Guardrails() {
                       </>
                     ) : null}
                     <button
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-macra-redDark underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2"
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-macra-redDark underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2"
                       aria-expanded={isExpanded}
                       aria-controls={`guardrail-${guardrailAction._id}-data`}
                       onClick={() => setExpanded(isExpanded ? null : guardrailAction._id)}

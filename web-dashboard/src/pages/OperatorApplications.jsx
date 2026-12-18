@@ -348,7 +348,7 @@ export default function OperatorApplications() {
         }
       >
         {convertError ? (
-          <p className="mb-4 rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{convertError}</p>
+          <p className="mb-4 rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{convertError}</p>
         ) : null}
         {convertResult ? (
           <div className="space-y-4">

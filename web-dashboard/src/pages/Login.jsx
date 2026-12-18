@@ -122,13 +122,13 @@ export default function Login() {
                 <p role="status" className="rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-800">{notice}</p>
               ) : null}
               {devResetLink ? (
-                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">
+                <p className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">
                   Development mode — your reset link is{" "}
                   <a className="font-semibold underline break-all" href={devResetLink}>{devResetLink}</a>
                 </p>
               ) : null}
               {error ? (
-                <p role="alert" className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+                <p role="alert" className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
               ) : null}
               <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -176,14 +176,14 @@ export default function Login() {
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
-                    className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark"
+                    className="absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal"
                   >
                     {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                   </button>
                 </div>
               </Field>
               {error ? (
-                <p role="alert" className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+                <p role="alert" className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
               ) : null}
               <button type="submit" disabled={busy} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -228,7 +228,7 @@ export default function Login() {
                 {mfa.expiresAt ? ` Expires ${new Date(mfa.expiresAt).toLocaleTimeString()}.` : ""}
               </p>
               {mfa.devCode ? (
-                <p className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-gray-800">
+                <p className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-gray-800">
                   Development mode — your code is <strong>{mfa.devCode}</strong> (pre-filled).
                 </p>
               ) : null}
@@ -245,7 +245,7 @@ export default function Login() {
                 />
               </Field>
               {error ? (
-                <p role="alert" className="rounded-lg border border-macra-red/30 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
+                <p role="alert" className="rounded-lg border border-gray-300 bg-macra-red/10 px-3 py-2 text-sm text-macra-redDark">{error}</p>
               ) : null}
               <button type="submit" disabled={busy || code.length !== 6} className={cx(btnPrimary, "w-full justify-center py-2.5")}>
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -269,7 +269,7 @@ export default function Login() {
           Authorised MACRA & operator personnel only. All access is logged to the immutable audit trail.
           <br />
           Tracking a parcel as a consumer?{" "}
-          <a href="/consumer/track" className="font-semibold text-white underline decoration-macra-red decoration-2 underline-offset-4">
+          <a href="/consumer/track" className="font-semibold text-white underline decoration-white decoration-2 underline-offset-4">
             Open the consumer portal
           </a>
         </p>

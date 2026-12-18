@@ -90,7 +90,7 @@ export default function QueueScreen({ refreshSignal }) {
             {items.length} waiting{failedCount > 0 ? ` · ${failedCount} need attention` : ""}
           </Text>
           {items.map((item) => (
-            <View key={item.id} style={[styles.card, item.last_error ? { borderColor: COLORS.primaryDark } : null]}>
+            <View key={item.id} style={[styles.card, item.last_error ? { borderColor: COLORS.charcoal } : null]}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                 <Text style={{ flex: 1, fontFamily: FONTS.bold, fontWeight: "700", fontSize: 15, color: "#212121" }}>
                   {item.type === "parcel.create" ? "New parcel" : `Status - ${item.payload?.eventType || ""}`}

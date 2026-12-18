@@ -10,7 +10,7 @@ const QUICK_EN = ["Where is my parcel?", "Has it arrived?", "Has it been delayed
 const QUICK_NY = ["Phukusi langa lili kuti?", "Kodi phukusi langa lafika?", "Kodi lachedwa?"];
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark focus-visible:ring-offset-2";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal focus-visible:ring-offset-2";
 
 /**
  * Identity-verified tracking assistant (PWA port of mobile-consumer
@@ -240,7 +240,7 @@ export default function AssistantPage() {
             type="button"
             onClick={() => send(q)}
             disabled={busy}
-            className={`inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:ring-macra-redDark disabled:opacity-60 ${FOCUS_RING}`}
+            className={`inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 transition hover:ring-macra-charcoal disabled:opacity-60 ${FOCUS_RING}`}
           >
             {q}
           </button>

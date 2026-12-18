@@ -481,7 +481,7 @@ export default function TrackPage() {
                       disabled={ratingBusy}
                       onClick={() => submitRating(starValue)}
                       className={cx(
-                        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-redDark disabled:opacity-60",
+                        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-macra-charcoal disabled:opacity-60",
                         starValue <= displayedRating ? "text-macra-red" : "text-gray-500"
                       )}
                     >
