@@ -27,6 +27,7 @@ function audienceOr403(user, requestedAudience) {
 import { recordAudit } from "../services/audit.service.js";
 import { clearAccountTokens, issuePasswordResetLink } from "../services/accountToken.service.js";
 import { dispatchAccountLinkNotification } from "../services/notification.service.js";
+import { getEffectivePermissions } from "../services/rolePermissions.service.js";
 import { sha256Hash } from "../utils/helpers.js";
 
 const hashPassword = (plain) => bcrypt.hash(plain, 10);
@@ -85,7 +86,7 @@ export const login = asyncHandler(async (req, res) => {
     summary: `User ${user.email} (${user.role}) logged in`,
   });
 
-  res.json(buildTokenResponse(user, { mfaVerified: !requiresMfa(user), audience }));
+  res.json(await buildTokenResponse(user, { mfaVerified: !requiresMfa(user), audience }));
 });
 
 export const verifyMfa = asyncHandler(async (req, res) => {
@@ -128,7 +129,7 @@ export const verifyMfa = asyncHandler(async (req, res) => {
     summary: `User ${user.email} (${user.role}) logged in via MFA`,
   });
 
-  res.json(buildTokenResponse(user, { mfaVerified: true, audience }));
+  res.json(await buildTokenResponse(user, { mfaVerified: true, audience }));
 });
 
 export const refreshToken = asyncHandler(async (req, res) => {
@@ -142,7 +143,7 @@ export const refreshToken = asyncHandler(async (req, res) => {
   if (payload.type !== "refresh") throw new ApiError(401, "Invalid token type");
   const user = await User.findById(payload.sub);
   if (!user || user.status !== USER_STATUS.ACTIVE) throw new ApiError(401, "Invalid or inactive account");
-  res.json(buildTokenResponse(user, { mfaVerified: Boolean(payload.mfaVerified), audience: payload.aud || undefined }));
+  res.json(await buildTokenResponse(user, { mfaVerified: Boolean(payload.mfaVerified), audience: payload.aud || undefined }));
 });
 
 export const registerConsumer = asyncHandler(async (req, res) => {
@@ -165,7 +166,7 @@ export const registerConsumer = asyncHandler(async (req, res) => {
     entityId: String(user._id),
     summary: `Consumer ${user.email} registered`,
   });
-  res.status(201).json({ user: toPublicUser(user), ...buildTokenResponse(user, { audience: TOKEN_AUDIENCES.CONSUMER }) });
+  res.status(201).json({ user: toPublicUser(user), ...(await buildTokenResponse(user, { audience: TOKEN_AUDIENCES.CONSUMER })) });
 });
 
 function invalidAccountLink() {
@@ -225,7 +226,7 @@ async function consumeAccountLink(req, res, kind) {
 
   res.json({
     message: isInvite ? "Account activated. You are signed in." : "Password updated. You are signed in on this device; other sessions have been signed out.",
-    ...buildTokenResponse(user, { mfaVerified: true }),
+    ...(await buildTokenResponse(user, { mfaVerified: true })),
   });
 }
 
@@ -263,7 +264,9 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 });
 
 export const me = asyncHandler(async (req, res) => {
-  res.json({ user: toPublicUser(req.user) });
+  res.json({
+    user: { ...toPublicUser(req.user), permissions: await getEffectivePermissions(req.user.role) },
+  });
 });
 
 export const logout = asyncHandler(async (req, res) => {

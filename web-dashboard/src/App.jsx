@@ -9,6 +9,7 @@ import SetPassword from "./pages/SetPassword";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 import Operators from "./pages/Operators";
 import Users from "./pages/Users";
+import Permissions from "./pages/Permissions";
 import OperatorApplications from "./pages/OperatorApplications";
 import OperatorApplicationForm from "./pages/OperatorApplicationForm";
 import Parcels from "./pages/Parcels";
@@ -93,6 +94,7 @@ export default function App() {
           />
           <Route path="operators" element={<Operators />} />
           <Route path="users" element={<Users />} />
+          <Route path="roles" element={<Permissions />} />
           <Route path="operator-applications" element={<OperatorApplications />} />
           <Route path="parcels" element={<Parcels />} />
           <Route path="guardrails" element={<Guardrails />} />

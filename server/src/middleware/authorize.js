@@ -1,6 +1,8 @@
 import { ApiError } from "../utils/ApiError.js";
 import { ROLE_PERMISSIONS, USER_ROLES } from "../utils/constants.js";
+import { getEffectivePermissions } from "../services/rolePermissions.service.js";
 
+/** Defaults-only check (code bundles). Route enforcement uses effective (DB-backed) permissions via requirePermission. */
 export function hasPermission(role, permission) {
   return (ROLE_PERMISSIONS[role] || []).includes(permission);
 }
@@ -9,14 +11,21 @@ export function hasPermission(role, permission) {
  * Permission-based variant of requireRole. Usage:
  * requirePermission(PERMISSIONS.PARCELS_WRITE)
  * Any one of the listed permissions grants access (same semantics as requireRole).
+ * Checks the role's effective (database-backed, admin-editable) bundle.
  */
 export function requirePermission(...allowedPermissions) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     if (!req.user) return next(new ApiError(401, "Authentication required"));
-    if (!allowedPermissions.some((permission) => hasPermission(req.user.role, permission))) {
-      return next(new ApiError(403, "Forbidden: insufficient permission"));
+    try {
+      const effective = await getEffectivePermissions(req.user.role);
+      req.effectivePermissions = effective;
+      if (!allowedPermissions.some((permission) => effective.includes(permission))) {
+        return next(new ApiError(403, "Forbidden: insufficient permission"));
+      }
+      next();
+    } catch (err) {
+      next(err);
     }
-    next();
   };
 }
 

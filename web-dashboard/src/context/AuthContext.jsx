@@ -81,8 +81,11 @@ export function AuthProvider({ children }) {
     [user]
   );
 
+  // Effective (database-backed) permissions from the server win when present;
+  // the local mirror is only a pre-login/pre-/me fallback.
   const canPermission = useCallback(
-    (permission) => Boolean(user && hasPermission(user.role, permission)),
+    (permission) =>
+      Boolean(user && (Array.isArray(user.permissions) ? user.permissions.includes(permission) : hasPermission(user.role, permission))),
     [user]
   );
 

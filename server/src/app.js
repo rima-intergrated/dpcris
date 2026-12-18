@@ -12,6 +12,7 @@ import { globalLimiter, authLimiter } from "./middleware/rateLimits.js";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import usersRoutes from "./routes/users.routes.js";
+import rolesRoutes from "./routes/roles.routes.js";
 import operatorsRoutes from "./routes/operators.routes.js";
 import operatorApplicationsRoutes from "./routes/operatorApplications.routes.js";
 import parcelsRoutes from "./routes/parcels.routes.js";
@@ -112,6 +113,7 @@ try {
 // Layer 2 & 3 — versioned API
 app.use("/api/v1/auth", authLimiter, authRoutes);
 app.use("/api/v1/users", usersRoutes);
+app.use("/api/v1/roles", rolesRoutes);
 app.use("/api/v1/operators", operatorsRoutes);
 // Public operator applications are auth-shaped traffic: stricter limiter applies.
 app.use("/api/v1/operator-applications", authLimiter, operatorApplicationsRoutes);

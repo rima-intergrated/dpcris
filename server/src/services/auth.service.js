@@ -4,6 +4,7 @@ import { sha256Hash } from "../utils/helpers.js";
 import { defaultAudienceForRole, signAccessToken, signRefreshToken } from "../middleware/auth.js";
 import { isMacraRole } from "../middleware/authorize.js";
 import { TOKEN_AUDIENCES, USER_ROLES } from "../utils/constants.js";
+import { getEffectivePermissions } from "./rolePermissions.service.js";
 
 /** Which login surfaces a role may obtain a session for. */
 export function audiencesForRole(role) {
@@ -87,8 +88,8 @@ export function toPublicUser(user) {
   return obj;
 }
 
-/** Standard login response payload (access + refresh + public user shape). */
-export function buildTokenResponse(user, { mfaVerified = false, audience } = {}) {
+/** Standard login response payload (access + refresh + public user shape with effective permissions). */
+export async function buildTokenResponse(user, { mfaVerified = false, audience } = {}) {
   const tokenClaims = { mfaVerified, ...(audience ? { audience } : {}) };
   return {
     accessToken: signAccessToken(user, tokenClaims),
@@ -96,7 +97,7 @@ export function buildTokenResponse(user, { mfaVerified = false, audience } = {})
     tokenType: "Bearer",
     audience: audience || defaultAudienceForRole(user.role),
     expiresIn: env.jwtExpiresIn,
-    user: toPublicUser(user),
+    user: { ...toPublicUser(user), permissions: await getEffectivePermissions(user.role) },
   };
 }
 
