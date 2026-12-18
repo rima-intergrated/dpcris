@@ -6,7 +6,10 @@
  * API calls (/api/) are NEVER cached — parcel/payment-adjacent data must
  * always come from the network.
  */
-const CACHE_NAME = "dpcris-pwa-v1";
+// Bump on every deployment that changes hashed assets: activate deletes all
+// other caches, so a stale v1 cache (which must never serve HTML as CSS/JS)
+// is evicted as soon as this file changes.
+const CACHE_NAME = "dpcris-pwa-v3";
 const APP_SHELL = ["/", "/consumer/track", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -39,8 +42,11 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/consumer/track", copy));
+          if (response.ok && response.type === "basic") {
+            const copy = response.clone();
+            const shellKey = url.pathname.startsWith("/consumer") ? "/consumer/track" : "/";
+            caches.open(CACHE_NAME).then((cache) => cache.put(shellKey, copy));
+          }
           return response;
         })
         .catch(async () => {
@@ -56,7 +62,9 @@ self.addEventListener("fetch", (event) => {
       (cached) =>
         cached ||
         fetch(request).then((response) => {
-          if (response.ok && ["script", "style", "image", "font"].includes(request.destination)) {
+          // Only cache genuine same-origin basic responses — never an HTML
+          // fallback body mis-served for a CSS/JS URL.
+          if (response.ok && response.type === "basic" && ["script", "style", "image", "font"].includes(request.destination)) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
