@@ -96,10 +96,25 @@ export default function ChatScreen({ initialTrackingId }) {
       <View style={{ paddingHorizontal: 16, gap: 8 }}>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1.4 }}>
-            <TextInput style={styles.input} value={trackingId} onChangeText={setTrackingId} placeholder="Tracking ID MW-…" autoCapitalize="characters" />
+            <TextInput
+              style={styles.input}
+              value={trackingId}
+              onChangeText={setTrackingId}
+              placeholder="Tracking ID MW-…"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              accessibilityLabel="Tracking ID"
+            />
           </View>
           <View style={{ flex: 1 }}>
-            <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="Phone +265…" keyboardType="phone-pad" />
+            <TextInput
+              style={styles.input}
+              value={phone}
+              onChangeText={setPhone}
+              placeholder="Phone +265…"
+              keyboardType="phone-pad"
+              accessibilityLabel="Phone on the parcel"
+            />
           </View>
         </View>
         <TextInput
@@ -108,6 +123,8 @@ export default function ChatScreen({ initialTrackingId }) {
           onChangeText={(v) => setOtp(v.replace(/\D/g, "").slice(0, 6))}
           placeholder={devOtp ? `SMS code (demo: ${devOtp})` : "SMS verification code (6 digits)"}
           keyboardType="number-pad"
+          maxLength={6}
+          accessibilityLabel="SMS verification code"
         />
       </View>
 
@@ -132,7 +149,7 @@ export default function ChatScreen({ initialTrackingId }) {
               backgroundColor: item.role === "user" ? COLORS.ink : "#FFFFFF",
               borderWidth: item.role === "bot" ? 1 : 0,
               borderColor: "#E3E3E3",
-              borderRadius: 14,
+              borderRadius: 16,
               padding: 12,
               maxWidth: "88%",
             }}
@@ -149,8 +166,17 @@ export default function ChatScreen({ initialTrackingId }) {
           onChangeText={setInput}
           placeholder={language === "ny" ? "Lembani uthenga wanu…" : "Type your message…"}
           onSubmitEditing={() => send()}
+          returnKeyType="send"
+          accessibilityLabel="Type your message"
         />
-        <Pressable onPress={() => send()} disabled={busy || !input.trim()} style={[styles.btn, styles.btnDark, { opacity: busy || !input.trim() ? 0.5 : 1 }]}>
+        <Pressable
+          onPress={() => send()}
+          disabled={busy || !input.trim()}
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          accessibilityState={{ disabled: busy || !input.trim() }}
+          style={[styles.btn, styles.btnDark, { opacity: busy || !input.trim() ? 0.5 : 1 }]}
+        >
           <Text style={styles.btnText}>{busy ? "…" : "Send"}</Text>
         </Pressable>
       </View>

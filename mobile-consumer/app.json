@@ -6,9 +6,11 @@
     "orientation": "portrait",
     "scheme": "dpcris-consumer",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "splash": {
+      "image": "./assets/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FE0002"
+      "backgroundColor": "#434343"
     },
     "ios": {
       "supportsTablet": false,
@@ -23,6 +25,7 @@
         "CAMERA"
       ],
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FE0002"
       }
     },
